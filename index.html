@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Waiting Room</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Newsreader:opsz,wght@6..72,300;6..72,500&display=swap"
+    />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="site-header">
+        <p class="eyebrow">2D Interactive Game</p>
+        <h1 class="site-title">The Waiting Room</h1>
+        <p class="site-subtitle">
+          A quiet room, a ticking clock, and an unanswered number.
+        </p>
+      </header>
+
+      <section class="stage-wrapper" aria-label="Game viewport">
+        <div id="game-container"></div>
+      </section>
+
+      <footer class="site-footer">
+        <span>Built with Phaser 3 &amp; Vite</span>
+        <span aria-hidden="true">&middot;</span>
+        <span>Department of Temporal Affairs</span>
+      </footer>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
