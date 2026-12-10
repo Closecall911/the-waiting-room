@@ -127,6 +127,25 @@ export default class WaitingRoomScene extends Phaser.Scene {
       this.timeBar,
     ]);
 
+    const lobbyBtn = this.add
+      .rectangle(296, 36, 76, 38, 0x0d1a1d, 0.88)
+      .setStrokeStyle(1, 0x667266)
+      .setInteractive({ useHandCursor: true });
+    const lobbyTxt = this.add
+      .text(296, 36, '← LOBBY', {
+        fontFamily: '"DM Mono", monospace',
+        fontSize: '8.5px',
+        color: '#ded4bc',
+      })
+      .setOrigin(0.5);
+    lobbyBtn.on('pointerover', () => lobbyBtn.setStrokeStyle(1, PALETTE.amber));
+    lobbyBtn.on('pointerout', () => lobbyBtn.setStrokeStyle(1, 0x667266));
+    lobbyBtn.on('pointerdown', () => {
+      playSound('click');
+      this.scene.start('LobbyScene');
+    });
+    this.hudLayer.add([lobbyBtn, lobbyTxt]);
+
     // Top-right action buttons: Case File, Hint, Sound, Pause
     const actions = [
       { label: 'FILE', x: ROOM_WIDTH - 166, badge: true, onClick: () => this.overlays.openPanel('inventory') },

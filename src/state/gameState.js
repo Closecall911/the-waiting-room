@@ -41,10 +41,14 @@ export const PALETTE = {
 export const gameState = {
   ticket: { number: 0, minutes: 0 },
   preferredMinutes: null,
+  characterGender: 'he',
   departureCode: '1307',
   remaining: 0,
   clues: [],
   items: [],
+  heldLitter: [],
+  pickedLitterIds: [],
+  litterThrown: 0,
   documents: 0,
   drawerOpen: false,
   cabinetSolved: false,
@@ -71,7 +75,9 @@ export function startNewRun(preferredMinutes = gameState.preferredMinutes) {
   gameState.remaining = minutes * 60;
   gameState.clues = [];
   gameState.items = [];
-  gameState.documents = 0;
+  gameState.heldLitter = [];
+  gameState.pickedLitterIds = [];
+  gameState.litterThrown = 0;
   gameState.drawerOpen = false;
   gameState.cabinetSolved = false;
   gameState.cabinetPattern = [false, false, false];

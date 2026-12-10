@@ -56,7 +56,26 @@ export class RoomOverlays {
       lineSpacing: 5,
     });
     const textHeight = textObj.height;
-    const choiceHeight = choices.length ? 42 : 0;
+    const choiceMetrics = choices.map((c) => {
+      const label = this.scene.add.text(0, 0, c.label, {
+        fontFamily: '"DM Mono", monospace',
+        fontSize: '8px',
+        color: '#e2d6bd',
+      });
+      return { choice: c, label, btnW: label.width + 20 };
+    });
+
+    let simX = 26;
+    let choiceRows = choices.length ? 1 : 0;
+    choiceMetrics.forEach((m) => {
+      if (simX + m.btnW > cardW - 20) {
+        simX = 26;
+        choiceRows += 1;
+      }
+      simX += m.btnW + 8;
+    });
+
+    const choiceHeight = choiceRows ? choiceRows * 34 + 8 : 0;
     const cardH = Math.max(122, 86 + textHeight + choiceHeight);
 
     const cardX = ROOM_WIDTH - cardW - 26;
@@ -119,15 +138,13 @@ export class RoomOverlays {
     this.dialogueLayer.add([shadow, bg, borderLeft, topRule, eyebrow, title, textObj, closeBtn]);
 
     let nextX = cardX + 26;
-    const choiceY = cardY + 76 + textHeight;
-    choices.forEach((c) => {
-      const label = this.scene.add.text(0, 0, c.label, {
-        fontFamily: '"DM Mono", monospace',
-        fontSize: '8px',
-        color: '#e2d6bd',
-      });
-      const btnW = label.width + 20;
+    let choiceY = cardY + 76 + textHeight;
+    choiceMetrics.forEach(({ choice: c, label, btnW }) => {
       const btnH = 26;
+      if (nextX + btnW > cardX + cardW - 20) {
+        nextX = cardX + 26;
+        choiceY += btnH + 8;
+      }
       const btnBg = this.scene.add
         .rectangle(nextX + btnW / 2, choiceY + btnH / 2, btnW, btnH, 0x223637)
         .setInteractive({ useHandCursor: true });

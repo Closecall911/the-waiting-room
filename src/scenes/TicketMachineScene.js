@@ -9,6 +9,7 @@ export default class TicketMachineScene extends Phaser.Scene {
   constructor() {
     super({ key: 'TicketMachineScene' });
     this.isPrinting = false;
+    this.isRollingDuration = false;
     this.activeModal = null;
     this.dustMotes = [];
     this.scanlineOffset = 0;
@@ -16,6 +17,7 @@ export default class TicketMachineScene extends Phaser.Scene {
 
   create() {
     this.isPrinting = false;
+    this.isRollingDuration = false;
     this.activeModal = null;
     this.dustMotes = [];
 
@@ -65,7 +67,7 @@ export default class TicketMachineScene extends Phaser.Scene {
 
     // Rotate mechanical paper-feed reel
     if (this.feedReel) {
-      const spinSpeed = this.isPrinting ? 4.8 : 0.45;
+      const spinSpeed = this.isPrinting ? 7.5 : 0.45;
       this.feedReel.rotation += dt * spinSpeed;
     }
   }
@@ -264,7 +266,7 @@ export default class TicketMachineScene extends Phaser.Scene {
 
     // Right wall: Interactive backwards-ticking bureaucratic clock + clickable plaque
     const rightX = width - 152;
-    const clockY = 166;
+    const clockY = 136;
     const clockFaces = [
       { top: 'XIII', bot: 'VI', note: 'PLEASE EXPECT DELAYS' },
       { top: 'NOW', bot: 'LATER', note: 'TIME REFUSED TO BUDGE' },
@@ -325,7 +327,7 @@ export default class TicketMachineScene extends Phaser.Scene {
     });
 
     // Clickable plaque below clock
-    const plaqueY = clockY + 66;
+    const plaqueY = clockY + 60;
     const plaqueBg = this.add
       .rectangle(rightX, plaqueY, 184, 30, 0x132227, 0.92)
       .setStrokeStyle(1, 0x4b5b54, 0.9)
@@ -900,48 +902,118 @@ export default class TicketMachineScene extends Phaser.Scene {
     rollBtn.on('pointerover', () => rollBtn.setStrokeStyle(1, PALETTE.amber));
     rollBtn.on('pointerout', () => rollBtn.setStrokeStyle(1, 0x5c6b64));
     rollBtn.on('pointerdown', () => {
-      if (this.isPrinting) return;
-      playSound('good');
-      const choices = durationOptions.filter((o) => o.value !== gameState.preferredMinutes);
-      const pick = choices[Math.floor(Math.random() * choices.length)];
-      gameState.preferredMinutes = pick.value;
-      this.refreshDurationButtons(durationOptions);
-      this.tweens.add({
-        targets: [rollBtn, rollTxt],
-        angle: { from: -8, to: 0 },
-        duration: 180,
+      if (this.isPrinting || this.isRollingDuration) return;
+      this.isRollingDuration = true;
+      const finalChoices = durationOptions.filter((o) => o.value !== gameState.preferredMinutes);
+      const finalPick = finalChoices[Math.floor(Math.random() * finalChoices.length)];
+      const spinSteps = [65, 85, 110, 145, 190];
+      let elapsed = 0;
+
+      spinSteps.forEach((stepDelay, idx) => {
+        elapsed += stepDelay;
+        this.time.delayedCall(elapsed, () => {
+          playSound('click');
+          const tempPick = durationOptions[(idx + Math.floor(Math.random() * 4)) % durationOptions.length];
+          gameState.preferredMinutes = tempPick.value;
+          this.refreshDurationButtons(durationOptions);
+          this.tweens.add({
+            targets: [rollBtn, rollTxt],
+            angle: { from: idx % 2 === 0 ? -7 : 7, to: 0 },
+            duration: 90,
+          });
+        });
+      });
+
+      this.time.delayedCall(elapsed + 210, () => {
+        playSound('good');
+        gameState.preferredMinutes = finalPick.value;
+        this.refreshDurationButtons(durationOptions);
+        this.isRollingDuration = false;
       });
     });
 
     this.refreshDurationButtons(durationOptions);
 
-    // Right Console Card: Primary Play CTA + Quick Menu Buttons
+    // Right Console Card: Visitor Gents / Ladies Symbol Selector + Primary Play CTA
     const rightCardX = width - 152;
-    const rightCardY = 380;
+    const rightCardY = 353;
+    const rightCardH = 246;
 
     this.add
-      .rectangle(rightCardX, rightCardY, cardW, cardH, 0x0d1a1d, 0.86)
+      .rectangle(rightCardX, rightCardY, cardW, rightCardH, 0x0d1a1d, 0.88)
       .setStrokeStyle(1, 0x4b5b54);
-
-    this.add.text(rightCardX - cardW / 2 + 16, rightCardY - cardH / 2 + 16, 'TERMINAL ACCESS', {
-      fontFamily: '"DM Mono", monospace',
-      fontSize: '7px',
-      color: PALETTE.orangeHex,
-      letterSpacing: 1.5,
-    });
-    this.add.text(rightCardX - cardW / 2 + 16, rightCardY - cardH / 2 + 30, 'BEGIN APPOINTMENT', {
-      fontFamily: '"Newsreader", Georgia, serif',
-      fontSize: '18px',
-      color: PALETTE.creamHex,
-    });
 
     this.add.text(
       rightCardX - cardW / 2 + 16,
-      rightCardY - 30,
-      'Uncover 4 clues to crack Exit 13,\nor survive the full wait.',
+      rightCardY - rightCardH / 2 + 14,
+      'VISITOR PROFILE',
       {
         fontFamily: '"DM Mono", monospace',
-        fontSize: '8px',
+        fontSize: '7px',
+        color: PALETTE.orangeHex,
+        letterSpacing: 1.5,
+      }
+    );
+    this.add.text(
+      rightCardX - cardW / 2 + 16,
+      rightCardY - rightCardH / 2 + 27,
+      'SELECT CHARACTER',
+      {
+        fontFamily: '"Newsreader", Georgia, serif',
+        fontSize: '16px',
+        color: PALETTE.creamHex,
+      }
+    );
+
+    const genderConfigs = [
+      { id: 'he', x: rightCardX - 54 },
+      { id: 'she', x: rightCardX + 54 },
+    ];
+    this.genderCards = [];
+    const genderCardY = rightCardY - 40;
+
+    genderConfigs.forEach((g) => {
+      const box = this.add
+        .rectangle(g.x, genderCardY, 100, 56, 0x15262a)
+        .setStrokeStyle(1, 0x50615a)
+        .setInteractive({ useHandCursor: true });
+
+      const symbol = this.drawGenderSymbol(g.id, g.x, genderCardY);
+
+      box.on('pointerover', () => {
+        if (gameState.characterGender !== g.id) {
+          box.setStrokeStyle(1, PALETTE.amber);
+        }
+      });
+      box.on('pointerout', () => {
+        if (gameState.characterGender !== g.id) {
+          box.setStrokeStyle(1, 0x50615a);
+        }
+      });
+      box.on('pointerdown', () => {
+        if (this.isPrinting) return;
+        playSound('click');
+        gameState.characterGender = g.id;
+        this.refreshGenderCards();
+        this.tweens.add({
+          targets: symbol.container,
+          scale: { from: 1.18, to: 1.05 },
+          duration: 180,
+          ease: 'Back.easeOut',
+        });
+      });
+
+      this.genderCards.push({ id: g.id, box, symbol });
+    });
+    this.refreshGenderCards();
+
+    this.add.text(
+      rightCardX - cardW / 2 + 16,
+      rightCardY + 2,
+      'Enter the waiting room, meet\nvisitors, or solve the exit clues.',
+      {
+        fontFamily: '"DM Mono", monospace',
+        fontSize: '7.5px',
         color: '#969d8d',
         lineSpacing: 4,
       }
@@ -949,11 +1021,11 @@ export default class TicketMachineScene extends Phaser.Scene {
 
     // Primary Start CTA button
     this.startCtaBtn = this.add
-      .rectangle(rightCardX, rightCardY + 20, 208, 38, PALETTE.orange)
+      .rectangle(rightCardX, rightCardY + 52, 208, 38, PALETTE.orange)
       .setStrokeStyle(1, 0xffbe88, 0.7)
       .setInteractive({ useHandCursor: true });
     const startCtaLabel = this.add
-      .text(rightCardX - 18, rightCardY + 20, 'TAKE A NUMBER', {
+      .text(rightCardX - 18, rightCardY + 52, 'TAKE A NUMBER', {
         fontFamily: '"DM Mono", monospace',
         fontSize: '10px',
         fontStyle: 'bold',
@@ -961,9 +1033,9 @@ export default class TicketMachineScene extends Phaser.Scene {
         letterSpacing: 1.5,
       })
       .setOrigin(0.5);
-    const enterBadge = this.add.rectangle(rightCardX + 74, rightCardY + 20, 38, 18, 0x223637);
+    const enterBadge = this.add.rectangle(rightCardX + 74, rightCardY + 52, 38, 18, 0x223637);
     const enterBadgeTxt = this.add
-      .text(rightCardX + 74, rightCardY + 20, 'ENTER', {
+      .text(rightCardX + 74, rightCardY + 52, 'ENTER', {
         fontFamily: '"DM Mono", monospace',
         fontSize: '7px',
         color: '#e8ddc2',
@@ -985,11 +1057,11 @@ export default class TicketMachineScene extends Phaser.Scene {
     ];
     quickActions.forEach((qa) => {
       const qBtn = this.add
-        .rectangle(qa.x, rightCardY + 62, 100, 26, 0x15262a)
+        .rectangle(qa.x, rightCardY + 94, 100, 26, 0x15262a)
         .setStrokeStyle(1, 0x50615a)
         .setInteractive({ useHandCursor: true });
       const qTxt = this.add
-        .text(qa.x, rightCardY + 62, qa.label, {
+        .text(qa.x, rightCardY + 94, qa.label, {
           fontFamily: '"DM Mono", monospace',
           fontSize: '8px',
           color: '#d4cab0',
@@ -1077,6 +1149,46 @@ export default class TicketMachineScene extends Phaser.Scene {
     }
 
     return c;
+  }
+
+  drawGenderSymbol(kind, cx, cy) {
+    const container = this.add.container(cx, cy);
+    const gfx = this.add.graphics();
+
+    const redraw = (color) => {
+      gfx.clear();
+      gfx.fillStyle(color, 1);
+
+      if (kind === 'he') {
+        // Classic Gents silhouette (head, broad shoulders/torso, trousers)
+        gfx.fillCircle(0, -14, 5.2);
+        gfx.fillRoundedRect(-8.5, -7, 17, 15, 4);
+        gfx.fillRoundedRect(-7.5, 4, 6.2, 15, 2.5);
+        gfx.fillRoundedRect(1.3, 4, 6.2, 15, 2.5);
+      } else {
+        // Classic Ladies silhouette (head, shoulders, flared A-line skirt, legs)
+        gfx.fillCircle(0, -14, 5.2);
+        gfx.fillRoundedRect(-6.5, -7, 13, 9, 4);
+        gfx.fillTriangle(0, -4, -10.5, 11, 10.5, 11);
+        gfx.fillRoundedRect(-5.5, 9, 4.2, 10, 2);
+        gfx.fillRoundedRect(1.3, 9, 4.2, 10, 2);
+      }
+    };
+
+    redraw(0xe8ddc2);
+    container.add(gfx);
+    return { container, redraw };
+  }
+
+  refreshGenderCards() {
+    if (!this.genderCards) return;
+    this.genderCards.forEach(({ id, box, symbol }) => {
+      const selected = gameState.characterGender === id;
+      box.setFillStyle(selected ? 0x263f40 : 0x15262a);
+      box.setStrokeStyle(selected ? 1.8 : 1, selected ? PALETTE.amber : 0x50615a);
+      symbol.redraw(selected ? 0xf2be6b : 0xb9b49f);
+      symbol.container.setScale(selected ? 1.06 : 0.94);
+    });
   }
 
   refreshMuteIcon() {
@@ -1354,26 +1466,53 @@ export default class TicketMachineScene extends Phaser.Scene {
     this.btnFace.disableInteractive();
     this.startCtaBtn?.disableInteractive().setFillStyle(0x9a4227);
 
-    this.screenMain.setText('PROCESSING');
-    this.screenSubBottom.setText('PLEASE REMAIN WHERE YOU ARE');
-
     this.ticketNumText.setText(`NO. ${gameState.ticket.number}`);
     this.ticketMinText.setText(`${gameState.ticket.minutes} MINUTES`);
 
-    this.time.delayedCall(250, () => {
+    // Spin / roulette roll animation on the Q-MATIC screen before printing the token
+    const spinIntervals = [65, 70, 80, 90, 105, 120, 140, 165, 195, 230];
+    let elapsed = 0;
+
+    this.screenMain.setText('SPINNING...');
+    this.screenSubBottom.setText('ASSIGNING APPOINTMENT');
+
+    spinIntervals.forEach((stepMs, idx) => {
+      elapsed += stepMs;
+      this.time.delayedCall(elapsed, () => {
+        playSound('click');
+        const fakeNum = 100 + Math.floor(Math.random() * 899);
+        const fakeMin = WAIT_OPTIONS[idx % WAIT_OPTIONS.length];
+        this.screenMain.setText(`NO. ${fakeNum}`);
+        this.screenSubBottom.setText(`EST. WAIT: ${fakeMin} MINUTES`);
+        this.tweens.add({
+          targets: this.screenMain,
+          scale: { from: 1.08, to: 1 },
+          duration: 75,
+        });
+      });
+    });
+
+    // Lock in final token number, chime, then slide out the paper token
+    this.time.delayedCall(elapsed + 140, () => {
+      playSound('good');
+      this.screenMain.setText(`NO. ${gameState.ticket.number}`);
+      this.screenSubBottom.setText('PRINTING TOKEN • PLEASE WAIT');
+    });
+
+    this.time.delayedCall(elapsed + 380, () => {
       playSound('print');
       this.ticketContainer.setVisible(true);
       this.ticketContainer.y = -38;
       this.tweens.add({
         targets: this.ticketContainer,
         y: 80,
-        duration: 1650,
+        duration: 1450,
         ease: 'Cubic.easeOut',
       });
     });
 
-    this.time.delayedCall(2200, () => {
-      this.scene.start('WaitingRoomScene');
+    this.time.delayedCall(elapsed + 2200, () => {
+      this.scene.start('LobbyScene');
     });
   }
 }

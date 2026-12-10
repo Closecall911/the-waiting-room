@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import BootScene from '../scenes/BootScene.js';
 import TicketMachineScene from '../scenes/TicketMachineScene.js';
+import LobbyScene from '../scenes/LobbyScene.js';
 import WaitingRoomScene from '../scenes/WaitingRoomScene.js';
 import EscapedScene from '../scenes/EscapedScene.js';
 
@@ -21,5 +22,5 @@ export const gameConfig = {
     antialias: true,
     pixelArt: false,
   },
-  scene: [BootScene, TicketMachineScene, WaitingRoomScene, EscapedScene],
+  scene: [BootScene, TicketMachineScene, LobbyScene, WaitingRoomScene, EscapedScene],
 };
