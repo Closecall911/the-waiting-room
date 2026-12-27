@@ -219,10 +219,30 @@ export function createPlayerSprite(
   ]);
   root.add([shadow, leftLeg, rightLeg, leftArm, rightArm, neck, body, head]);
 
+  // Subtle hair gloss highlight & soft chin shadow
+  const hairSheen = scene.add.arc(-2, -11, 8, Math.PI * 1.15, Math.PI * 1.85, false, 0xffffff, 0.14);
+  head.add(hairSheen);
+
   let currentExpr = 'neutral';
   let walkPhase = 0;
   let idleTime = 0;
   let isSeated = false;
+
+  // Periodic natural eyelid blink for player
+  scene.time.addEvent({
+    delay: 3600,
+    loop: true,
+    callback: () => {
+      if (!root.scene) return;
+      scene.tweens.add({
+        targets: [leftEyeWhite, rightEyeWhite, leftEye, rightEye],
+        scaleY: 0.14,
+        duration: 65,
+        yoyo: true,
+        ease: 'Sine.easeInOut',
+      });
+    },
+  });
 
   return {
     container: root,
@@ -292,7 +312,7 @@ export function createPlayerSprite(
 
 /**
  * Renders expressive, hand-inked 2D NPCs with distinct variants:
- * 'gamer' | 'newspaper' | 'beanie' | 'receptionist' | 'cooler' | 'guide' | default.
+ * 'gamer' | 'newspaper' | 'beanie' | 'receptionist' | 'phone' | 'worker' | 'stranger' | 'reader' | 'cooler_guest' | default.
  */
 export function createNpcSprite(scene, npc) {
   const root = scene.add.container(npc.x, npc.y);
@@ -306,6 +326,9 @@ export function createNpcSprite(scene, npc) {
   const g = scene.add.graphics();
   g.lineStyle(1.4, INK, 1);
 
+  let legLeftG = null;
+  let legRightG = null;
+
   // Body & legs tailored to each variant
   if (variant === 'gamer') {
     // Teenager in blue-slate hoodie + sneakers
@@ -314,7 +337,6 @@ export function createNpcSprite(scene, npc) {
     g.fillRoundedRect(3, 10, 7, 10, 2).strokeRoundedRect(3, 10, 7, 10, 2);
     g.fillStyle(0x4b708b, 1);
     g.fillRoundedRect(-14, -14, 28, 27, 7).strokeRoundedRect(-14, -14, 28, 27, 7);
-    // Hoodie pocket & strings
     g.fillStyle(0x3a586e, 1);
     g.fillRoundedRect(-8, 1, 16, 8, 2).strokeRoundedRect(-8, 1, 16, 8, 2);
     g.lineStyle(1.2, 0xe8ddc2, 1);
@@ -336,18 +358,75 @@ export function createNpcSprite(scene, npc) {
     g.fillStyle(0xc67848, 1);
     g.fillRoundedRect(-11, 10, 8, 11, 3).strokeRoundedRect(-11, 10, 8, 11, 3);
     g.fillRoundedRect(3, 10, 8, 11, 3).strokeRoundedRect(3, 10, 8, 11, 3);
-    // Patterned dots on pants
     g.fillStyle(0xe8ddc2, 0.9);
     g.fillCircle(-7, 15, 1.4);
     g.fillCircle(7, 16, 1.4);
     g.fillStyle(0x4c6e62, 1);
     g.fillRoundedRect(-13, -14, 26, 26, 7).strokeRoundedRect(-13, -14, 26, 26, 7);
-    // Sweater stripes
     g.fillStyle(0xd9b166, 1);
     g.fillRect(-12, -5, 24, 3);
     g.fillRect(-12, 2, 24, 3);
+  } else if (variant === 'phone') {
+    // Iris: warm terracotta cardigan, cream blouse, teal scarf & trousers
+    g.fillStyle(0x28363a, 1);
+    g.fillRoundedRect(-10, 10, 7, 10, 2).strokeRoundedRect(-10, 10, 7, 10, 2);
+    g.fillRoundedRect(3, 10, 7, 10, 2).strokeRoundedRect(3, 10, 7, 10, 2);
+    g.fillStyle(0xc97b54, 1);
+    g.fillRoundedRect(-13, -14, 26, 26, 7).strokeRoundedRect(-13, -14, 26, 26, 7);
+    g.fillStyle(0xefe4cd, 1);
+    g.fillRoundedRect(-4, -13, 8, 22, 2);
+    g.fillStyle(0x4b7470, 1);
+    g.fillRoundedRect(-10, -15, 20, 7, 3).strokeRoundedRect(-10, -15, 20, 7, 3);
+  } else if (variant === 'reader') {
+    // Ambient guest in mustard knit cardigan
+    g.fillStyle(0x2e2a26, 1);
+    g.fillRoundedRect(-9, 10, 7, 10, 2).strokeRoundedRect(-9, 10, 7, 10, 2);
+    g.fillRoundedRect(2, 10, 7, 10, 2).strokeRoundedRect(2, 10, 7, 10, 2);
+    g.fillStyle(0xc79246, 1);
+    g.fillRoundedRect(-13, -14, 26, 26, 7).strokeRoundedRect(-13, -14, 26, 26, 7);
+    g.fillStyle(0xdfd5bc, 1);
+    g.fillTriangle(-4, -14, 4, -14, 0, -4);
+  } else if (variant === 'worker') {
+    // Morrow: maintenance canvas coveralls, utility belt, brass buckle, wrench/clipboard
+    g.fillStyle(0x2c3336, 1);
+    g.fillRoundedRect(-10, 10, 8, 12, 2).strokeRoundedRect(-10, 10, 8, 12, 2);
+    g.fillRoundedRect(2, 10, 8, 12, 2).strokeRoundedRect(2, 10, 8, 12, 2);
+    g.fillStyle(0x475e56, 1);
+    g.fillRoundedRect(-14, -14, 28, 27, 6).strokeRoundedRect(-14, -14, 28, 27, 6);
+    // High-vis ochre vest & utility pockets
+    g.fillStyle(0xc99649, 1);
+    g.fillRoundedRect(-12, -13, 24, 21, 4).strokeRoundedRect(-12, -13, 24, 21, 4);
+    g.fillStyle(0x3a2a1e, 1);
+    g.fillRect(-13, 4, 26, 4);
+    g.strokeRect(-13, 4, 26, 4);
+    g.fillStyle(0xdfae56, 1);
+    g.fillRect(-3, 3.5, 6, 5);
+  } else if (variant === 'stranger') {
+    // The Stranger: animated walking legs + long charcoal-sage coat + upturned collar
+    legLeftG = scene.add.graphics().setPosition(-6, 10);
+    legLeftG.lineStyle(1.4, INK, 1).fillStyle(0x1f282a, 1);
+    legLeftG.fillRoundedRect(-3.5, 0, 7, 13, 2).strokeRoundedRect(-3.5, 0, 7, 13, 2);
+    legRightG = scene.add.graphics().setPosition(6, 10);
+    legRightG.lineStyle(1.4, INK, 1).fillStyle(0x1f282a, 1);
+    legRightG.fillRoundedRect(-3.5, 0, 7, 13, 2).strokeRoundedRect(-3.5, 0, 7, 13, 2);
+    bodyContainer.add([legLeftG, legRightG]);
+
+    g.fillStyle(0x52645d, 1);
+    g.beginPath();
+    g.moveTo(-12, -14);
+    g.lineTo(12, -14);
+    g.lineTo(15, 14);
+    g.lineTo(-15, 14);
+    g.closePath();
+    g.fillPath();
+    g.strokePath();
+    // Upturned scarf & collar
+    g.fillStyle(0x273536, 1);
+    g.fillRoundedRect(-10, -16, 20, 7, 3).strokeRoundedRect(-10, -16, 20, 7, 3);
+    g.fillStyle(0xd99b52, 0.85);
+    g.fillRect(4, -7, 6, 3);
   } else if (variant === 'receptionist') {
-    // Receptionist wearing vest/uniform over crisp collar
+    // Receptionist wearing burgundy vest over crisp blouse + golden nametag
     g.fillStyle(0xebe3d1, 1);
     g.fillRoundedRect(-13, -14, 26, 28, 6).strokeRoundedRect(-13, -14, 26, 28, 6);
     g.fillStyle(0x7c453a, 1);
@@ -357,11 +436,11 @@ export function createNpcSprite(scene, npc) {
     g.fillStyle(0xdfae56, 1);
     g.fillRect(4, -7, 5, 3);
   } else {
-    // Default / standing visitor illustrated coat
+    // Default / ambient cooler guest illustrated coat
     g.fillStyle(0x242e30, 1);
     g.fillRoundedRect(-9, 10, 7, 11, 2).strokeRoundedRect(-9, 10, 7, 11, 2);
     g.fillRoundedRect(2, 10, 7, 11, 2).strokeRoundedRect(2, 10, 7, 11, 2);
-    g.fillStyle(npc.color, 1);
+    g.fillStyle(npc.color || 0x5c7c85, 1);
     g.beginPath();
     g.moveTo(-11, -13);
     g.lineTo(11, -13);
@@ -374,26 +453,55 @@ export function createNpcSprite(scene, npc) {
     g.fillTriangle(-4, -13, 4, -13, 0, -3);
   }
 
-  // Head + face + expressive features
+  // Head + face + expressive features (layered: face skin -> eyes -> hair/hats/glasses)
   const headContainer = scene.add.container(0, -27);
+  const headFaceG = scene.add.graphics();
+  headFaceG.lineStyle(1.4, INK, 1);
+
+  if (variant === 'phone' || variant === 'reader') {
+    headFaceG.fillStyle(variant === 'phone' ? 0x3b2219 : 0x4f3524, 1);
+    headFaceG.fillRoundedRect(-14, -14, 28, 28, 10).strokeRoundedRect(-14, -14, 28, 28, 10);
+  }
+
+  headFaceG.fillStyle(variant === 'newspaper' ? 0xd9b394 : 0xd6a47e, 1);
+  headFaceG.fillRoundedRect(-11, -13, 22, 24, 9).strokeRoundedRect(-11, -13, 22, 24, 9);
+
+  // Subtle cheeks & nose shadow
+  headFaceG.fillStyle(0xc87d65, 0.35);
+  headFaceG.fillEllipse(-6, 4, 4, 2.5);
+  headFaceG.fillEllipse(6, 4, 4, 2.5);
+  headFaceG.fillStyle(0xb98562, 0.45);
+  headFaceG.fillEllipse(0, 2.5, 2.6, 2.2);
+
+  // Animated expressive NPC eyes
+  const npcEyeWhiteL = scene.add.ellipse(-4.2, -1, 4.2, 3.6, 0xf7f2e6);
+  const npcEyeWhiteR = scene.add.ellipse(4.2, -1, 4.2, 3.6, 0xf7f2e6);
+  const npcPupilL = scene.add.circle(-4, -1, 1.65, 0x1c2224);
+  const npcPupilR = scene.add.circle(4, -1, 1.65, 0x1c2224);
+
   const headG = scene.add.graphics();
   headG.lineStyle(1.4, INK, 1);
-  headG.fillStyle(variant === 'newspaper' ? 0xd9b394 : 0xd6a47e, 1);
-  headG.fillRoundedRect(-11, -13, 22, 24, 9).strokeRoundedRect(-11, -13, 22, 24, 9);
 
-  // Eyes
-  headG.fillStyle(0x1f2424, 1);
-  headG.fillCircle(-4, -1, 1.7);
-  headG.fillCircle(4, -1, 1.7);
+  scene.time.addEvent({
+    delay: 3200 + Math.floor(Math.random() * 2400),
+    loop: true,
+    callback: () => {
+      if (!headContainer.scene) return;
+      scene.tweens.add({
+        targets: [npcEyeWhiteL, npcEyeWhiteR, npcPupilL, npcPupilR],
+        scaleY: 0.15,
+        duration: 60,
+        yoyo: true,
+      });
+    },
+  });
 
   if (variant === 'gamer') {
-    // Messy bangs + backward cap
     headG.fillStyle(0x28211f, 1);
     headG.fillRoundedRect(-12, -15, 24, 9, 4).strokeRoundedRect(-12, -15, 24, 9, 4);
     headG.fillStyle(0xcf7447, 1);
     headG.fillRoundedRect(-11, -17, 22, 7, 4).strokeRoundedRect(-11, -17, 22, 7, 4);
   } else if (variant === 'newspaper') {
-    // Silver hair + round glasses + mustache
     headG.fillStyle(0xc9c4b8, 1);
     headG.fillRoundedRect(-12, -14, 24, 8, 4).strokeRoundedRect(-12, -14, 24, 8, 4);
     headG.lineStyle(1.3, 0x2b2926, 1);
@@ -403,13 +511,32 @@ export function createNpcSprite(scene, npc) {
     headG.fillStyle(0xbab4a7, 1);
     headG.fillRoundedRect(-5, 4, 10, 3, 1.5);
   } else if (variant === 'beanie') {
-    // Warm knit beanie
     headG.fillStyle(0xd8a63c, 1);
     headG.fillRoundedRect(-12, -18, 24, 12, 6).strokeRoundedRect(-12, -18, 24, 12, 6);
     headG.fillStyle(0xb58425, 1);
     headG.fillRoundedRect(-13, -10, 26, 5, 2).strokeRoundedRect(-13, -10, 26, 5, 2);
+  } else if (variant === 'phone') {
+    headG.fillStyle(0x3b2219, 1);
+    headG.fillRoundedRect(-12, -15, 24, 9, 4).strokeRoundedRect(-12, -15, 24, 9, 4);
+    headG.fillStyle(0xe2a550, 1);
+    headG.fillRect(-9, -8, 4, 2);
+  } else if (variant === 'reader') {
+    headG.fillStyle(0x4f3524, 1);
+    headG.fillCircle(0, -16, 5.5).strokeCircle(0, -16, 5.5);
+    headG.fillRoundedRect(-12, -14, 24, 8, 4).strokeRoundedRect(-12, -14, 24, 8, 4);
+  } else if (variant === 'worker') {
+    headG.fillStyle(0x475e56, 1);
+    headG.fillRoundedRect(-12, -17, 24, 10, 5).strokeRoundedRect(-12, -17, 24, 10, 5);
+    headG.fillStyle(0x354741, 1);
+    headG.fillRoundedRect(-11, -10, 24, 4, 2).strokeRoundedRect(-11, -10, 24, 4, 2);
+  } else if (variant === 'stranger') {
+    headG.fillStyle(0x232d2f, 1);
+    headG.fillRoundedRect(-10, -21, 20, 11, 4).strokeRoundedRect(-10, -21, 20, 11, 4);
+    headG.fillStyle(0xcf8c4a, 1);
+    headG.fillRect(-10, -13, 20, 3);
+    headG.fillStyle(0x1f2829, 1);
+    headG.fillRoundedRect(-15, -11, 30, 4, 2).strokeRoundedRect(-15, -11, 30, 4, 2);
   } else if (variant === 'receptionist') {
-    // Hair bun + glasses
     headG.fillStyle(0x2e1f1c, 1);
     headG.fillCircle(0, -16, 6).strokeCircle(0, -16, 6);
     headG.fillRoundedRect(-12, -14, 24, 9, 5).strokeRoundedRect(-12, -14, 24, 9, 5);
@@ -421,7 +548,7 @@ export function createNpcSprite(scene, npc) {
     headG.fillRoundedRect(-11, -15, 22, 10, { tl: 9, tr: 9, bl: 2, br: 2 });
     headG.strokeRoundedRect(-11, -15, 22, 10, { tl: 9, tr: 9, bl: 2, br: 2 });
   }
-  headContainer.add(headG);
+  headContainer.add([headFaceG, npcEyeWhiteL, npcEyeWhiteR, npcPupilL, npcPupilR, headG]);
 
   bodyContainer.add([g, headContainer]);
 
@@ -463,6 +590,69 @@ export function createNpcSprite(scene, npc) {
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
+  } else if (variant === 'phone') {
+    const phone = scene.add.container(4, 2);
+    const ph = scene.add.graphics();
+    ph.lineStyle(1.2, INK, 1);
+    ph.fillStyle(0x21292b, 1).fillRoundedRect(-5, -8, 10, 15, 2).strokeRoundedRect(-5, -8, 10, 15, 2);
+    ph.fillStyle(0x8bc9d9, 1).fillRect(-3.5, -6, 7, 11);
+    const screenGlow = scene.add.ellipse(4, -3, 16, 16, 0x8bc9d9, 0.22);
+    phone.add(ph);
+    bodyContainer.add([screenGlow, phone]);
+    scene.tweens.add({
+      targets: screenGlow,
+      alpha: { from: 0.1, to: 0.3 },
+      duration: 1100,
+      yoyo: true,
+      repeat: -1,
+    });
+    scene.tweens.add({
+      targets: headContainer,
+      angle: { from: -2, to: 3 },
+      duration: 2400,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  } else if (variant === 'reader') {
+    const book = scene.add.container(0, 4);
+    const bk = scene.add.graphics();
+    bk.lineStyle(1.2, INK, 1);
+    bk.fillStyle(0x914635, 1).fillRoundedRect(-11, -7, 22, 14, 2).strokeRoundedRect(-11, -7, 22, 14, 2);
+    bk.fillStyle(0xf1e8d2, 1).fillRect(-9, -5, 8, 10).fillRect(1, -5, 8, 10);
+    book.add(bk);
+    bodyContainer.add(book);
+    scene.tweens.add({
+      targets: book,
+      y: { from: 4, to: 3 },
+      duration: 1700,
+      yoyo: true,
+      repeat: -1,
+    });
+  } else if (variant === 'worker') {
+    // Clipboard & wrench prop + subtle glance toward cabinet
+    const board = scene.add.graphics();
+    board.lineStyle(1.2, INK, 1);
+    board.fillStyle(0x8e6742, 1).fillRoundedRect(8, -2, 10, 14, 2).strokeRoundedRect(8, -2, 10, 14, 2);
+    board.fillStyle(0xe8dfc8, 1).fillRect(9.5, 0, 7, 10);
+    bodyContainer.add(board);
+    scene.tweens.add({
+      targets: headContainer,
+      x: { from: -1, to: 1.5 },
+      duration: 2200,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  } else if (variant === 'stranger') {
+    scene.tweens.add({
+      targets: bodyContainer,
+      scaleY: { from: 1, to: 1.02 },
+      duration: 1400,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
   } else if (variant === 'beanie') {
     bodyContainer.setAngle(-5);
     scene.tweens.add({
@@ -474,7 +664,6 @@ export function createNpcSprite(scene, npc) {
       ease: 'Sine.easeInOut',
     });
   } else if (variant === 'receptionist') {
-    // Writing hand & occasional head glance up
     const penHand = scene.add.circle(8, 2, 3.5, 0xd6a47e).setStrokeStyle(1, INK);
     bodyContainer.add(penHand);
     scene.tweens.add({
@@ -492,6 +681,20 @@ export function createNpcSprite(scene, npc) {
       yoyo: true,
       repeat: -1,
       repeatDelay: 1200,
+    });
+  } else if (variant === 'cooler_guest') {
+    // Holding tiny water cup + checking wall clock
+    const cup = scene.add.graphics();
+    cup.lineStyle(1, INK, 1);
+    cup.fillStyle(0xe8eff2, 1).fillRect(9, -1, 6, 8).strokeRect(9, -1, 6, 8);
+    cup.fillStyle(0x7ac3df, 1).fillRect(10, 0, 4, 3);
+    bodyContainer.add(cup);
+    scene.tweens.add({
+      targets: headContainer,
+      x: { from: -1.5, to: 1 },
+      duration: 2600,
+      yoyo: true,
+      repeat: -1,
     });
   } else {
     scene.tweens.add({
@@ -545,11 +748,37 @@ export function createNpcSprite(scene, npc) {
     ease: 'Sine.easeInOut',
   });
 
+  if (typeof npc.onClick === 'function') {
+    const hitZone = scene.add
+      .zone(0, -10, 44, 68)
+      .setInteractive({ useHandCursor: true });
+    hitZone.on('pointerdown', () => npc.onClick(npc.id));
+    root.add(hitZone);
+  }
+
+  let walkCycle = 0;
+
   return {
     container: root,
     setActive(active) {
       dotContainer.setVisible(active);
       labelContainer.setAlpha(active ? 1 : 0);
+    },
+    setWalking(isMoving, dt = 0.016, dir = 1) {
+      bodyContainer.scaleX = dir < 0 ? -1 : 1;
+      if (legLeftG && legRightG) {
+        if (isMoving) {
+          walkCycle += dt * 10;
+          const swing = Math.sin(walkCycle) * 0.4;
+          legLeftG.rotation = swing;
+          legRightG.rotation = -swing;
+          bodyContainer.y = -Math.abs(Math.sin(walkCycle)) * 1.4;
+        } else {
+          legLeftG.rotation = 0;
+          legRightG.rotation = 0;
+          bodyContainer.y = 0;
+        }
+      }
     },
   };
 }

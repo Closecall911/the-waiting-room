@@ -15,6 +15,16 @@ export default class BootScene extends Phaser.Scene {
   }
 
   create() {
+    // Render all Phaser Text objects at 2x supersampled resolution for crisp typography
+    if (!Phaser.GameObjects.GameObjectFactory.prototype.__crispTextPatched) {
+      const origText = Phaser.GameObjects.GameObjectFactory.prototype.text;
+      Phaser.GameObjects.GameObjectFactory.prototype.text = function patchedText(x, y, text, style) {
+        const nextStyle = style && style.resolution ? style : { resolution: 2, ...(style || {}) };
+        return origText.call(this, x, y, text, nextStyle);
+      };
+      Phaser.GameObjects.GameObjectFactory.prototype.__crispTextPatched = true;
+    }
+
     ensureIllustratedTextures(this);
     this.scene.start('TicketMachineScene');
   }

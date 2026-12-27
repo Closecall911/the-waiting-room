@@ -8,49 +8,58 @@ export const ROOM_HEIGHT = 540;
  * Interactive room objects using percentage coordinates (0-100) ported from App.tsx.
  */
 export const ROOM_OBJECTS = [
-  { id: 'exit', label: 'EXIT 13', x: 88, y: 21, w: 8, h: 29, range: 12 },
-  { id: 'clock', label: 'wrong clock', x: 68, y: 15, w: 8, h: 10, range: 13 },
-  { id: 'painting', label: 'painting', x: 45, y: 14, w: 13, h: 18, range: 15 },
-  { id: 'notice', label: 'notice board', x: 23, y: 17, w: 12, h: 14, range: 15 },
-  { id: 'radio', label: 'radio', x: 54, y: 51, w: 9, h: 8, range: 13 },
-  { id: 'books', label: 'bookshelf', x: 3, y: 23, w: 11, h: 32, range: 15 },
-  { id: 'coffee', label: 'coffee machine', x: 74, y: 40, w: 10, h: 20, range: 15 },
-  { id: 'cabinet', label: 'cabinet', x: 4, y: 62, w: 13, h: 24, range: 16 },
-  { id: 'desk', label: 'reception desk', x: 63, y: 66, w: 28, h: 15, range: 15 },
-  { id: 'window', label: 'window', x: 35, y: 8, w: 7, h: 20, range: 14 },
-  { id: 'vending', label: 'queue vending machine', x: 18, y: 36, w: 7, h: 19, range: 14 },
+  { id: 'exit', label: 'EXIT 13', x: 92, y: 56, w: 9, h: 31, range: 16 },
+  { id: 'clock', label: 'wrong clock', x: 66.7, y: 54, w: 8, h: 14, range: 16 },
+  { id: 'painting', label: 'painting', x: 54, y: 54, w: 13, h: 18, range: 16 },
+  { id: 'notice', label: 'notice board', x: 32.5, y: 54, w: 12, h: 15, range: 16 },
+  { id: 'radio', label: 'radio', x: 61.8, y: 63, w: 8, h: 12, range: 15 },
+  { id: 'books', label: 'bookshelf', x: 13.8, y: 55, w: 10, h: 30, range: 16 },
+  { id: 'coffee', label: 'coffee machine', x: 76.5, y: 55, w: 9, h: 22, range: 16 },
+  { id: 'cabinet', label: 'cabinet', x: 10, y: 77, w: 12, h: 22, range: 17 },
+  { id: 'desk', label: 'reception desk', x: 77.1, y: 76, w: 24, h: 20, range: 18 },
+  { id: 'window', label: 'window', x: 42.5, y: 54, w: 8, h: 20, range: 16 },
+  { id: 'vending', label: 'queue vending machine', x: 23.1, y: 55, w: 8, h: 24, range: 16 },
 ];
 
 /**
- * Room collision boxes in percentage coordinates (0-100) ported from App.tsx.
+ * Room collision boxes in percentage coordinates (0-100) aligned to player feet.
  */
 export const OBSTACLES = [
-  { x: 0, y: 0, w: 100, h: 9 },
-  { x: 0, y: 90, w: 100, h: 10 },
-  { x: 0, y: 0, w: 3, h: 100 },
-  { x: 97, y: 0, w: 3, h: 100 },
-  { x: 62, y: 66, w: 31, h: 18 },
-  { x: 23, y: 55, w: 25, h: 11 },
-  { x: 4, y: 62, w: 14, h: 25 },
-  { x: 74, y: 39, w: 11, h: 22 },
-  { x: 3, y: 22, w: 12, h: 34 },
-  { x: 16, y: 35, w: 8, h: 21 },
+  { x: 0, y: 0, w: 100, h: 52.5 },     // Back wall & ceiling (feet stop flush at baseboard)
+  { x: 0, y: 90, w: 100, h: 10 },      // Bottom boundary
+  { x: 0, y: 0, w: 3, h: 100 },        // Left boundary
+  { x: 97, y: 0, w: 3, h: 100 },       // Right boundary
+  { x: 9.0, y: 52, w: 9.6, h: 5.5 },   // Archive bookshelf
+  { x: 19.5, y: 52, w: 7.5, h: 5.5 },  // Queue vending machine
+  { x: 72.1, y: 52, w: 8.8, h: 5.5 },  // Almost Coffee machine
+  { x: 82.0, y: 52, w: 4.5, h: 5.5 },  // Water cooler & fern
+  { x: 26.8, y: 56, w: 13.8, h: 6.5 }, // Mustard 2-seater sofa
+  { x: 40.4, y: 56, w: 9.4, h: 6.5 },  // Olive vintage armchair
+  { x: 49.8, y: 56, w: 8.0, h: 6.5 },  // Purple vintage armchair
+  { x: 58.3, y: 56, w: 7.0, h: 7.0 },  // Radio side table
+  { x: 37.5, y: 71, w: 10.0, h: 5.0 }, // Center coffee table on rug
+  { x: 4.1, y: 65, w: 11.8, h: 17.0 }, // Restricted cabinet
+  { x: 65.5, y: 67, w: 23.2, h: 15.0 },// Reception desk (walkable behind & in front)
+  { x: 18.8, y: 72.5, w: 2.4, h: 2.2 },// Standing NPC: Morrow
+  { x: 83.2, y: 57, w: 2.2, h: 1.8 },  // Ambient visitor near water cooler
 ];
 
 export const NPC_DATA = [
-  { id: 'receptionist', name: 'Ms. Vale', role: 'RECEPTION', x: 76, y: 62, color: 0xd98652 },
-  { id: 'oldman', name: 'Mr. Thorne', role: 'TICKET 000', x: 28, y: 51, color: 0xa4ad8c },
-  { id: 'woman', name: 'Iris', role: 'WAITING', x: 43, y: 51, color: 0xd8b389 },
-  { id: 'worker', name: 'Morrow', role: 'MAINTENANCE', x: 17, y: 70, color: 0xc8994d },
+  { id: 'receptionist', name: 'Ms. Vale', role: 'RECEPTION', x: 77.3, y: 69, color: 0xd98652, variant: 'receptionist', talkRange: 18 },
+  { id: 'oldman', name: 'Mr. Thorne', role: 'TICKET 000', x: 30.6, y: 58, color: 0xa4ad8c, variant: 'newspaper', seated: true, talkRange: 13 },
+  { id: 'woman', name: 'Iris', role: 'WAITING', x: 45.2, y: 58, color: 0xd8b389, variant: 'phone', seated: true, talkRange: 13 },
+  { id: 'worker', name: 'Morrow', role: 'MAINTENANCE', x: 20.0, y: 75.6, color: 0xc8994d, variant: 'worker', talkRange: 12 },
 ];
 
 export const STRANGER_CONFIG = {
   id: 'stranger',
   name: 'The Stranger',
   role: 'NO TICKET',
-  x: 57,
-  y: 39,
+  x: 54,
+  y: 54.5,
   color: 0x6f8177,
+  variant: 'stranger',
+  talkRange: 12,
 };
 
 export const ATMOSPHERIC_EVENTS = [

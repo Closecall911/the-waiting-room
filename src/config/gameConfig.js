@@ -20,7 +20,11 @@ export const gameConfig = {
   },
   render: {
     antialias: true,
+    antialiasGL: true,
     pixelArt: false,
+    roundPixels: false,
+    mipmapFilter: 'LINEAR_MIPMAP_LINEAR',
+    powerPreference: 'high-performance',
   },
   scene: [BootScene, TicketMachineScene, LobbyScene, WaitingRoomScene, EscapedScene],
 };

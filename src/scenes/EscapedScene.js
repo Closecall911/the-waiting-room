@@ -25,15 +25,33 @@ export default class EscapedScene extends Phaser.Scene {
     const doorW = 240;
     const doorH = 410;
 
-    bg.fillStyle(0xe0b570, 0.14);
-    bg.fillEllipse(doorX, doorY, 340, 480);
+    // Warm doorway ambient glow & subtle outdoor threshold plank lines
+    bg.fillStyle(0xe0b570, 0.17);
+    bg.fillEllipse(doorX, doorY, 360, 500);
 
     bg.fillStyle(0x111d1d, 1);
     bg.fillRect(doorX - doorW / 2 - 14, doorY - doorH / 2 - 14, doorW + 28, doorH + 28);
+    bg.lineStyle(2, 0x3b4e4a, 0.8);
+    bg.strokeRect(doorX - doorW / 2 - 14, doorY - doorH / 2 - 14, doorW + 28, doorH + 28);
 
     // Warm outdoor light gradient inside doorway
     bg.fillGradientStyle(0xffe5a4, 0xfff8db, 0xfff8db, 0xb9e0cf, 1);
     bg.fillRect(doorX - doorW / 2, doorY - doorH / 2, doorW, doorH);
+
+    // Subtle floating sunlit dust motes inside the open doorway
+    for (let i = 0; i < 10; i++) {
+      const mx = Phaser.Math.Between(Math.round(doorX - doorW * 0.4), Math.round(doorX + doorW * 0.4));
+      const my = Phaser.Math.Between(Math.round(doorY - doorH * 0.4), Math.round(doorY + doorH * 0.35));
+      const mote = this.add.circle(mx, my, Phaser.Math.FloatBetween(1.1, 2.2), 0xfff5d6, 0.55);
+      this.tweens.add({
+        targets: mote,
+        y: my - Phaser.Math.Between(12, 24),
+        alpha: { from: 0.55, to: 0.1 },
+        duration: Phaser.Math.Between(2400, 4200),
+        yoyo: true,
+        repeat: -1,
+      });
+    }
 
     // Diagonal shadow slash across open door
     bg.fillStyle(0x2d3b37, 0.22);

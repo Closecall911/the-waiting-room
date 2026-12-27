@@ -474,12 +474,14 @@ export default class TicketMachineScene extends Phaser.Scene {
       ease: 'Stepped',
     });
 
-    // CRT screen housing
+    // CRT screen housing + subtle curved glass glint
     body.fillStyle(0x28312e, 1);
     body.fillRoundedRect(-92, -124, 184, 88, 8);
-    body.fillStyle(0x182a2a, 1);
+    body.fillStyle(0x16292a, 1);
     body.fillRoundedRect(-84, -116, 168, 72, 4);
-    body.lineStyle(1, 0xa4a889, 0.35);
+    body.fillStyle(0xffffff, 0.045);
+    body.fillTriangle(-82, -114, -22, -114, -82, -62);
+    body.lineStyle(1, 0xa4a889, 0.4);
     body.strokeRoundedRect(-92, -124, 184, 88, 8);
 
     // Animated scanlines clipped to CRT screen

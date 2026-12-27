@@ -35,19 +35,26 @@ export default class WaitingRoomScene extends Phaser.Scene {
       return;
     }
 
-    this.playerPct = { x: 51, y: 81 };
+    this.playerPct = { x: 52, y: 84 };
     this.velocity = { x: 0, y: 0 };
     this.direction = 'down';
     this.lastStepAt = 0;
     this.nearbyObject = null;
     this.nearbyNpc = null;
+    this.strangerMoving = false;
+    this.strangerDir = 1;
 
     this.roomControllers = buildWaitingRoom(this, (id) => this.interactWithObject(id));
 
-    // Create NPCs (fixed + patrolling Stranger)
+    // Create interactive investigative NPCs (fixed + patrolling Stranger)
     this.npcs = NPC_DATA.map((data) => ({
       ...data,
-      sprite: createNpcSprite(this, { ...data, x: pctX(data.x), y: pctY(data.y) }),
+      sprite: createNpcSprite(this, {
+        ...data,
+        x: pctX(data.x),
+        y: pctY(data.y),
+        onClick: (id) => this.talkToNpc(id),
+      }),
     }));
 
     this.strangerState = { ...STRANGER_CONFIG };
@@ -55,17 +62,44 @@ export default class WaitingRoomScene extends Phaser.Scene {
       ...this.strangerState,
       x: pctX(this.strangerState.x),
       y: pctY(this.strangerState.y),
+      onClick: (id) => this.talkToNpc(id),
     });
     this.npcs.push({
       ...this.strangerState,
       sprite: this.strangerSprite,
     });
 
+    // Ambient waiting-room visitors for lively atmosphere (purely environmental)
+    const ambientReader = createNpcSprite(this, {
+      id: 'ambient-reader',
+      name: 'Visitor',
+      role: 'READING',
+      x: pctX(36.9),
+      y: pctY(58.0),
+      variant: 'reader',
+      seated: true,
+      scale: 0.9,
+    });
+    ambientReader.container.setDepth(78);
+
+    const ambientCooler = createNpcSprite(this, {
+      id: 'ambient-cooler',
+      name: 'Visitor',
+      role: 'WAITING',
+      x: pctX(84.4),
+      y: pctY(58.8),
+      variant: 'cooler_guest',
+      color: 0x5c7c85,
+      scale: 0.9,
+    });
+    ambientCooler.container.setDepth(20 + 59);
+
     this.playerSprite = createPlayerSprite(
       this,
       pctX(this.playerPct.x),
       pctY(this.playerPct.y),
-      1
+      1,
+      gameState.characterGender
     );
 
     this.createHud();
@@ -85,7 +119,7 @@ export default class WaitingRoomScene extends Phaser.Scene {
   }
 
   createHud() {
-    this.hudLayer = this.add.container(0, 0).setDepth(80);
+    this.hudLayer = this.add.container(0, 0).setDepth(130);
 
     // Top-left Ticket & Timer box
     const ticketBg = this.add
@@ -177,11 +211,11 @@ export default class WaitingRoomScene extends Phaser.Scene {
       this.hudLayer.add([btn, txt]);
 
       if (act.badge) {
-        const badgeCircle = this.add.circle(act.x + 17, 18, 8, PALETTE.orange);
+        const badgeCircle = this.add.circle(act.x + 15, 22, 7.5, PALETTE.orange);
         this.inventoryBadge = this.add
-          .text(act.x + 17, 18, '0', {
+          .text(act.x + 15, 22, '0', {
             fontFamily: '"DM Mono", monospace',
-            fontSize: '8px',
+            fontSize: '7.5px',
             color: '#ffffff',
           })
           .setOrigin(0.5);
@@ -219,7 +253,7 @@ export default class WaitingRoomScene extends Phaser.Scene {
   createInteractionPrompt() {
     this.promptContainer = this.add
       .container(ROOM_WIDTH / 2, ROOM_HEIGHT - 44)
-      .setDepth(85)
+      .setDepth(135)
       .setVisible(false);
 
     this.promptBg = this.add
@@ -260,12 +294,12 @@ export default class WaitingRoomScene extends Phaser.Scene {
         letterSpacing: 2,
       })
       .setOrigin(0.5)
-      .setDepth(75)
+      .setDepth(125)
       .setAlpha(0);
 
     this.flickerOverlay = this.add
       .rectangle(ROOM_WIDTH / 2, ROOM_HEIGHT / 2, ROOM_WIDTH, ROOM_HEIGHT, 0x090705, 0)
-      .setDepth(70);
+      .setDepth(120);
   }
 
   setupInput() {
@@ -315,31 +349,40 @@ export default class WaitingRoomScene extends Phaser.Scene {
       },
     });
 
-    // Stranger patrol every 2.2s
+    // Stranger patrol along the back walkway (pauses briefly, then walks naturally)
     const strangerEntry = this.npcs[this.npcs.length - 1];
     this.time.addEvent({
-      delay: 2200,
+      delay: 2400,
       loop: true,
       callback: () => {
-        if (this.strangerState.x > 68) {
-          this.strangerState.x = 50;
-          this.strangerState.y = 38;
-        } else {
-          this.strangerState.x += 2;
-          this.strangerState.y = Phaser.Math.Clamp(
-            this.strangerState.y + (Math.random() - 0.5) * 3,
-            32,
-            46
-          );
+        const prevX = this.strangerState.x;
+        let nextX = prevX + this.strangerDir * 3.5;
+        if (nextX >= 67) {
+          nextX = 67;
+          this.strangerDir = -1;
+        } else if (nextX <= 42) {
+          nextX = 42;
+          this.strangerDir = 1;
         }
+        this.strangerState.x = nextX;
+        this.strangerState.y = Phaser.Math.Clamp(
+          this.strangerState.y + (Math.random() - 0.5) * 1.2,
+          53.0,
+          54.5
+        );
         strangerEntry.x = this.strangerState.x;
         strangerEntry.y = this.strangerState.y;
+
+        this.strangerMoving = true;
         this.tweens.add({
           targets: this.strangerSprite.container,
           x: pctX(this.strangerState.x),
           y: pctY(this.strangerState.y),
-          duration: 700,
+          duration: 900,
           ease: 'Sine.easeInOut',
+          onComplete: () => {
+            this.strangerMoving = false;
+          },
         });
       },
     });
@@ -377,6 +420,8 @@ export default class WaitingRoomScene extends Phaser.Scene {
     const dt = Math.min(deltaMs / 1000, 0.033);
     const blockedByUi = this.overlays.isOpen();
 
+    this.strangerSprite?.setWalking?.(this.strangerMoving && !blockedByUi, dt, this.strangerDir);
+
     let inputX = 0;
     let inputY = 0;
     if (!blockedByUi) {
@@ -413,7 +458,7 @@ export default class WaitingRoomScene extends Phaser.Scene {
       if (!isPointBlocked(nextX, this.playerPct.y)) {
         this.playerPct.x = nextX;
       }
-      const nextY = Phaser.Math.Clamp(this.playerPct.y + dy, 12, 88);
+      const nextY = Phaser.Math.Clamp(this.playerPct.y + dy, 52, 88);
       if (!isPointBlocked(this.playerPct.x, nextY)) {
         this.playerPct.y = nextY;
       }
@@ -441,7 +486,7 @@ export default class WaitingRoomScene extends Phaser.Scene {
       const npcPctY = npc.id === 'stranger' ? pxToPctY(npc.sprite.container.y) : npc.y;
       npc.sprite.container.setDepth(20 + Math.round(npcPctY));
       const dist = Math.hypot(this.playerPct.x - npcPctX, this.playerPct.y - npcPctY);
-      const isNear = dist < 11;
+      const isNear = dist < (npc.talkRange || 11);
       if (isNear && !this.nearbyNpc) {
         this.nearbyNpc = npc;
       }

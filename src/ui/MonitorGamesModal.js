@@ -413,16 +413,16 @@ export class MonitorGamesModal {
     st.stepTimer -= st.stepInterval;
 
     st.dir = { ...st.nextDir };
-    const nextHead = { x: st.body[0].x + st.dir.x, y: st.body[0].y + st.dir.y };
+    const nextHead = {
+      x: (st.body[0].x + st.dir.x + SNAKE_COLS) % SNAKE_COLS,
+      y: (st.body[0].y + st.dir.y + SNAKE_ROWS) % SNAKE_ROWS,
+    };
 
-    const hitWall =
-      nextHead.x < 0 ||
-      nextHead.x >= SNAKE_COLS ||
-      nextHead.y < 0 ||
-      nextHead.y >= SNAKE_ROWS;
-    const hitSelf = st.body.some((seg) => seg.x === nextHead.x && seg.y === nextHead.y);
+    const willEat = nextHead.x === st.food.x && nextHead.y === st.food.y;
+    const segmentsToCheck = willEat ? st.body : st.body.slice(0, -1);
+    const hitSelf = segmentsToCheck.some((seg) => seg.x === nextHead.x && seg.y === nextHead.y);
 
-    if (hitWall || hitSelf) {
+    if (hitSelf) {
       playSound('bad');
       st.gameOver = true;
       this.showSnakeGameOver();
@@ -430,7 +430,7 @@ export class MonitorGamesModal {
     }
 
     st.body.unshift(nextHead);
-    if (nextHead.x === st.food.x && nextHead.y === st.food.y) {
+    if (willEat) {
       playSound('good');
       st.score += 10;
       if (st.score > this.snakeBest) this.snakeBest = st.score;

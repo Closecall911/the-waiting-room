@@ -4,18 +4,31 @@
  * so external PNG sprite sheets can be swapped into BootScene.preload() later.
  */
 
+import Phaser from 'phaser';
+
+export const TEX_SCALE = 2;
+
 export const TEXTURE_KEYS = {
   WOOD_FLOOR: 'tex-wood-floor',
   RUG: 'tex-lobby-rug',
+  SMALL_RUG: 'tex-small-rug',
   ARMCHAIR_MUSTARD: 'tex-armchair-mustard',
   ARMCHAIR_OLIVE: 'tex-armchair-olive',
   ARMCHAIR_PURPLE: 'tex-armchair-purple',
+  SOFA_MUSTARD: 'tex-sofa-mustard',
   OPEN_CHAIR: 'tex-open-chair',
+  COFFEE_TABLE: 'tex-coffee-table',
   WATER_COOLER: 'tex-water-cooler',
   TRASH_BIN: 'tex-trash-bin',
   CRT_TV: 'tex-crt-tv',
   PLANT: 'tex-potted-plant',
+  FERN: 'tex-potted-fern',
   BOOKSHELF: 'tex-bookshelf',
+  ARCHIVE_BOOKSHELF: 'tex-archive-bookshelf',
+  QUEUE_VENDING: 'tex-queue-vending',
+  COFFEE_MACHINE: 'tex-coffee-machine',
+  RESTRICTED_CABINET: 'tex-restricted-cabinet',
+  ENTRANCE_DOOR: 'tex-entrance-door',
   VINTAGE_CLOCK: 'tex-vintage-clock',
   RECEPTION_DESK: 'tex-reception-desk',
   PUZZLE_DOOR: 'tex-puzzle-door',
@@ -27,12 +40,25 @@ const INK = '#1a1c1b';
 
 function makeTexture(scene, key, width, height, drawFn) {
   if (scene.textures.exists(key)) return;
-  const tex = scene.textures.createCanvas(key, width, height);
+  const tex = scene.textures.createCanvas(key, width * TEX_SCALE, height * TEX_SCALE);
   const ctx = tex.getContext();
+  ctx.save();
+  ctx.scale(TEX_SCALE, TEX_SCALE);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   drawFn(ctx, width, height);
+  ctx.restore();
   tex.refresh();
+  tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+}
+
+/**
+ * Places a 2x-supersampled procedural texture at exact logical 1x dimensions.
+ */
+export function addIllustratedImage(scene, x, y, key, scaleX = 1, scaleY = scaleX) {
+  return scene.add.image(x, y, key).setScale(scaleX / TEX_SCALE, scaleY / TEX_SCALE);
 }
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
@@ -42,9 +68,9 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 
 function drawWoodFloor(ctx, w, h) {
   const baseGrad = ctx.createLinearGradient(0, 0, 0, h);
-  baseGrad.addColorStop(0, '#5a3d29');
+  baseGrad.addColorStop(0, '#5d3f2a');
   baseGrad.addColorStop(0.5, '#4b3120');
-  baseGrad.addColorStop(1, '#362215');
+  baseGrad.addColorStop(1, '#342014');
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, w, h);
 
@@ -56,32 +82,51 @@ function drawWoodFloor(ctx, w, h) {
     const offset = (row % 2) * 58;
     for (let px = -offset; px < w; px += 116) {
       const shade = ((row * 7 + Math.floor(px / 116)) % 3) * 8;
-      ctx.fillStyle = `rgb(${84 + shade}, ${55 + Math.floor(shade * 0.7)}, ${36 + Math.floor(shade * 0.4)})`;
+      const r = 84 + shade;
+      const g = 55 + Math.floor(shade * 0.7);
+      const b = 36 + Math.floor(shade * 0.4);
+      const plankGrad = ctx.createLinearGradient(px, py, px, py + ph);
+      plankGrad.addColorStop(0, `rgb(${r + 8}, ${g + 6}, ${b + 4})`);
+      plankGrad.addColorStop(0.5, `rgb(${r}, ${g}, ${b})`);
+      plankGrad.addColorStop(1, `rgb(${Math.max(10, r - 9)}, ${Math.max(10, g - 7)}, ${Math.max(8, b - 5)})`);
+      ctx.fillStyle = plankGrad;
       ctx.fillRect(px + 1, py + 1, 114, ph - 2);
 
-      // Subtle wood grain lines
-      ctx.strokeStyle = 'rgba(28, 16, 9, 0.25)';
-      ctx.lineWidth = 1;
+      // Top chamfer highlight line
+      ctx.fillStyle = 'rgba(235, 196, 148, 0.09)';
+      ctx.fillRect(px + 2, py + 1.5, 112, 1.5);
+
+      // Rich organic wood grain curves & knot detail
+      ctx.strokeStyle = 'rgba(26, 14, 7, 0.24)';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(px + 10, py + ph * 0.35);
-      ctx.quadraticCurveTo(px + 58, py + ph * 0.28, px + 104, py + ph * 0.38);
-      ctx.moveTo(px + 18, py + ph * 0.7);
-      ctx.quadraticCurveTo(px + 64, py + ph * 0.76, px + 98, py + ph * 0.68);
+      ctx.moveTo(px + 10, py + ph * 0.34);
+      ctx.quadraticCurveTo(px + 58, py + ph * 0.26, px + 104, py + ph * 0.37);
+      ctx.moveTo(px + 16, py + ph * 0.68);
+      ctx.quadraticCurveTo(px + 64, py + ph * 0.76, px + 100, py + ph * 0.66);
       ctx.stroke();
 
+      if ((row + Math.floor(px / 116)) % 4 === 0) {
+        ctx.strokeStyle = 'rgba(24, 13, 6, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(px + 72, py + ph * 0.52, 5, 2.2, 0.1, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Plank vertical seam & nail dots
-      ctx.strokeStyle = 'rgba(20, 11, 6, 0.55)';
+      ctx.strokeStyle = 'rgba(18, 10, 5, 0.6)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(px, py);
       ctx.lineTo(px, py + ph);
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(25, 14, 8, 0.45)';
+      ctx.fillStyle = 'rgba(25, 14, 8, 0.5)';
       ctx.fillRect(px + 5, py + 4, 2, 2);
       ctx.fillRect(px + 5, py + ph - 6, 2, 2);
     }
-    ctx.strokeStyle = 'rgba(20, 11, 6, 0.65)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(18, 10, 5, 0.7)';
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(0, py);
     ctx.lineTo(w, py);
@@ -90,17 +135,24 @@ function drawWoodFloor(ctx, w, h) {
     py += ph;
     row += 1;
   }
+
+  // Soft baseboard ambient occlusion shadow along top edge
+  const aoGrad = ctx.createLinearGradient(0, 0, 0, 18);
+  aoGrad.addColorStop(0, 'rgba(7, 11, 12, 0.48)');
+  aoGrad.addColorStop(1, 'rgba(7, 11, 12, 0)');
+  ctx.fillStyle = aoGrad;
+  ctx.fillRect(0, 0, w, 18);
 }
 
 function drawRug(ctx, w, h) {
-  ctx.fillStyle = 'rgba(12, 14, 13, 0.28)';
-  drawRoundedRect(ctx, 4, 8, w - 8, h - 8, 12);
+  ctx.fillStyle = 'rgba(10, 14, 14, 0.34)';
+  drawRoundedRect(ctx, 4, 8, w - 8, h - 7, 12);
   ctx.fill();
 
   const grad = ctx.createLinearGradient(0, 0, w, h);
   grad.addColorStop(0, '#784133');
-  grad.addColorStop(0.5, '#8c4e3c');
-  grad.addColorStop(1, '#6d392c');
+  grad.addColorStop(0.5, '#91513f');
+  grad.addColorStop(1, '#68362a');
   ctx.fillStyle = grad;
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
@@ -108,9 +160,9 @@ function drawRug(ctx, w, h) {
   ctx.fill();
   ctx.stroke();
 
-  // Inner geometric border
+  // Inner geometric borders & corner diamond accents
   ctx.strokeStyle = '#d4b47c';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.8;
   drawRoundedRect(ctx, 12, 10, w - 24, h - 26, 6);
   ctx.stroke();
 
@@ -119,10 +171,15 @@ function drawRug(ctx, w, h) {
   drawRoundedRect(ctx, 20, 16, w - 40, h - 38, 4);
   ctx.stroke();
 
+  // Subtle woven sheen band
+  ctx.fillStyle = 'rgba(255, 240, 210, 0.05)';
+  drawRoundedRect(ctx, 22, 18, w - 44, (h - 42) * 0.45, 3);
+  ctx.fill();
+
   // Subtle fringe on left/right
   ctx.strokeStyle = '#cbb997';
-  ctx.lineWidth = 1.5;
-  for (let y = 10; y < h - 14; y += 6) {
+  ctx.lineWidth = 1.4;
+  for (let y = 10; y < h - 14; y += 5) {
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(4, y);
@@ -604,25 +661,45 @@ function drawVintageClock(ctx, w, h) {
   ctx.fill();
   ctx.stroke();
 
-  // Cream dial
-  ctx.fillStyle = '#ebe1c8';
+  // Cream dial with soft radial depth
+  const dialGrad = ctx.createRadialGradient(cx - 5, cy - 5, 4, cx, cy, r - 7);
+  dialGrad.addColorStop(0, '#f4ecd8');
+  dialGrad.addColorStop(1, '#dcd0b3');
+  ctx.fillStyle = dialGrad;
   ctx.beginPath();
   ctx.arc(cx, cy, r - 7, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Tick marks
+  // Inner brass ring & tick marks
+  ctx.strokeStyle = 'rgba(130, 95, 50, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 11, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
   for (let i = 0; i < 12; i++) {
+    if (i === 3 || i === 9) continue;
     const a = (i / 12) * Math.PI * 2;
-    const x1 = cx + Math.cos(a) * (r - 14);
-    const y1 = cy + Math.sin(a) * (r - 14);
-    const x2 = cx + Math.cos(a) * (r - 9);
-    const y2 = cy + Math.sin(a) * (r - 9);
+    const innerR = i % 3 === 0 ? r - 13 : r - 11.5;
+    const x1 = cx + Math.cos(a) * innerR;
+    const y1 = cy + Math.sin(a) * innerR;
+    const x2 = cx + Math.cos(a) * (r - 8);
+    const y2 = cy + Math.sin(a) * (r - 8);
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
   }
+
+  // Subtle curved glass highlight
+  ctx.strokeStyle = 'rgba(255, 250, 238, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 11, -Math.PI * 0.8, -Math.PI * 0.35);
+  ctx.stroke();
 }
 
 function drawReceptionDesk(ctx, w, h) {
@@ -800,12 +877,396 @@ function drawPortrait(ctx, w, h, variant) {
   }
 }
 
+function drawSofa(ctx, w, h, mainColor, darkColor, highlightColor) {
+  ctx.fillStyle = 'rgba(10, 14, 14, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(w / 2, h - 8, w * 0.44, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+
+  // Walnut legs
+  ctx.fillStyle = '#332116';
+  ctx.fillRect(16, h - 18, 8, 12);
+  ctx.strokeRect(16, h - 18, 8, 12);
+  ctx.fillRect(w - 24, h - 18, 8, 12);
+  ctx.strokeRect(w - 24, h - 18, 8, 12);
+
+  // Backrest
+  ctx.fillStyle = mainColor;
+  drawRoundedRect(ctx, 14, 8, w - 28, 46, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cushion divider & tuft dimples
+  ctx.strokeStyle = darkColor;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(w / 2, 12);
+  ctx.lineTo(w / 2, 48);
+  ctx.stroke();
+  ctx.fillStyle = darkColor;
+  [w * 0.3, w * 0.7].forEach((tx) => {
+    ctx.beginPath();
+    ctx.arc(tx, 26, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Left & right armrests
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.fillStyle = darkColor;
+  drawRoundedRect(ctx, 6, 26, 20, 38, 8);
+  ctx.fill();
+  ctx.stroke();
+  drawRoundedRect(ctx, w - 26, 26, 20, 38, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Twin plush seat cushions
+  ctx.fillStyle = highlightColor;
+  drawRoundedRect(ctx, 22, 42, (w - 44) / 2 - 1, 20, 5);
+  ctx.fill();
+  ctx.stroke();
+  drawRoundedRect(ctx, w / 2 + 1, 42, (w - 44) / 2 - 1, 20, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Base apron
+  ctx.fillStyle = darkColor;
+  ctx.fillRect(14, 58, w - 28, 10);
+  ctx.strokeRect(14, 58, w - 28, 10);
+}
+
+function drawCoffeeTable(ctx, w, h) {
+  ctx.fillStyle = 'rgba(10, 14, 14, 0.4)';
+  ctx.beginPath();
+  ctx.ellipse(w / 2, h - 7, w * 0.45, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+
+  // Table legs
+  ctx.fillStyle = '#332015';
+  ctx.fillRect(18, h - 22, 6, 15);
+  ctx.strokeRect(18, h - 22, 6, 15);
+  ctx.fillRect(w - 24, h - 22, 6, 15);
+  ctx.strokeRect(w - 24, h - 22, 6, 15);
+
+  // Tabletop frame
+  ctx.fillStyle = '#754d30';
+  drawRoundedRect(ctx, 6, 14, w - 12, h - 28, 7);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#8b5e3c';
+  drawRoundedRect(ctx, 10, 17, w - 20, h - 38, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Magazines stack on left
+  ctx.fillStyle = '#d9cfb5';
+  ctx.fillRect(18, 22, 26, 17);
+  ctx.strokeRect(18, 22, 26, 17);
+  ctx.fillStyle = '#cf7447';
+  ctx.fillRect(22, 20, 24, 16);
+  ctx.strokeRect(22, 20, 24, 16);
+
+  // Ceramic teacup & saucer on right
+  ctx.fillStyle = '#dfd8c3';
+  ctx.beginPath();
+  ctx.ellipse(w - 28, 29, 9, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#6f8e83';
+  drawRoundedRect(ctx, w - 33, 21, 10, 8, 2);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawSmallRug(ctx, w, h) {
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.6;
+  ctx.fillStyle = '#5c362c';
+  drawRoundedRect(ctx, 6, 4, w - 12, h - 8, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#c49f66';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(12, 8, w - 24, h - 16);
+  ctx.fillStyle = '#38524d';
+  ctx.fillRect(16, 11, w - 32, h - 22);
+  ctx.strokeStyle = '#dfd3b8';
+  for (let fy = 7; fy < h - 7; fy += 5) {
+    ctx.beginPath();
+    ctx.moveTo(2, fy);
+    ctx.lineTo(6, fy);
+    ctx.moveTo(w - 6, fy);
+    ctx.lineTo(w - 2, fy);
+    ctx.stroke();
+  }
+}
+
+function drawPottedFern(ctx, w, h) {
+  ctx.fillStyle = 'rgba(10, 14, 14, 0.36)';
+  ctx.beginPath();
+  ctx.ellipse(w / 2, h - 6, 17, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+
+  // Foliage fronds
+  const leaves = [
+    [-12, 26, -14, -8],
+    [-6, 22, -6, -16],
+    [0, 20, 0, -20],
+    [7, 22, 8, -15],
+    [13, 26, 15, -7],
+  ];
+  leaves.forEach(([sx, sy, tx, ty], idx) => {
+    ctx.fillStyle = idx % 2 === 0 ? '#507d57' : '#6b9967';
+    ctx.beginPath();
+    ctx.ellipse(w / 2 + tx, sy + ty * 0.5, 6.5, 16, sx * 0.04, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Terracotta pot
+  ctx.fillStyle = '#b45f40';
+  ctx.beginPath();
+  ctx.moveTo(w / 2 - 14, h - 28);
+  ctx.lineTo(w / 2 + 14, h - 28);
+  ctx.lineTo(w / 2 + 10, h - 6);
+  ctx.lineTo(w / 2 - 10, h - 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#c87352';
+  drawRoundedRect(ctx, w / 2 - 16, h - 33, 32, 7, 2);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawArchiveBookshelf(ctx, w, h) {
+  ctx.fillStyle = 'rgba(10, 14, 14, 0.45)';
+  ctx.fillRect(6, 8, w - 6, h - 8);
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+
+  ctx.fillStyle = '#4f3422';
+  drawRoundedRect(ctx, 2, 10, w - 8, h - 14, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Inner dark back + shelves
+  ctx.fillStyle = '#261a12';
+  ctx.fillRect(10, 32, w - 24, h - 42);
+  ctx.strokeRect(10, 32, w - 24, h - 42);
+
+  [72, 112].forEach((sy) => {
+    ctx.fillStyle = '#68452e';
+    ctx.fillRect(8, sy, w - 20, 6);
+    ctx.strokeRect(8, sy, w - 20, 6);
+  });
+
+  // Brass ARCHIVE header plaque
+  ctx.fillStyle = '#1b2827';
+  drawRoundedRect(ctx, 18, 14, w - 40, 14, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Colorful packed book spines & archive folders
+  const palette = ['#b85c43', '#567873', '#d4a34c', '#7c657f', '#c78c56', '#4a6b82'];
+  [72, 112, h - 12].forEach((baseY, rowIdx) => {
+    for (let i = 0; i < 6; i++) {
+      const bx = 13 + i * 11;
+      const bh = 22 + ((i * 5 + rowIdx * 7) % 12);
+      ctx.fillStyle = palette[(i + rowIdx * 2) % palette.length];
+      ctx.fillRect(bx, baseY - bh, 9, bh);
+      ctx.strokeRect(bx, baseY - bh, 9, bh);
+      ctx.fillStyle = 'rgba(240, 224, 186, 0.75)';
+      ctx.fillRect(bx + 1, baseY - bh + 4, 7, 2);
+    }
+  });
+}
+
+function drawQueueVending(ctx, w, h) {
+  ctx.fillStyle = 'rgba(10, 14, 14, 0.45)';
+  ctx.fillRect(6, 7, w - 6, h - 7);
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+
+  ctx.fillStyle = '#4e6357';
+  drawRoundedRect(ctx, 2, 2, w - 8, h - 6, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Header screen
+  ctx.fillStyle = '#162524';
+  drawRoundedRect(ctx, 9, 10, w - 22, 22, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Illuminated coil bay
+  ctx.fillStyle = '#1d2d2c';
+  drawRoundedRect(ctx, 9, 38, w - 22, 42, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = '#c4ae7d';
+  ctx.lineWidth = 1.6;
+  [21, 35, 49].forEach((cx) => {
+    ctx.beginPath();
+    ctx.arc(cx, 54, 5.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, 69, 4, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+
+  // Dispense chute
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+  ctx.fillStyle = '#141e1d';
+  drawRoundedRect(ctx, 13, 86, w - 30, 14, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Red PRINT button plate
+  ctx.fillStyle = '#c45b3b';
+  drawRoundedRect(ctx, 16, 104, w - 36, 12, 2);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawCoffeeMachine(ctx, w, h) {
+  ctx.fillStyle = 'rgba(10, 14, 14, 0.45)';
+  ctx.fillRect(6, 7, w - 6, h - 7);
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+
+  ctx.fillStyle = '#757463';
+  drawRoundedRect(ctx, 2, 2, w - 8, h - 6, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Side accent trim
+  ctx.fillStyle = '#475c58';
+  ctx.fillRect(4, 12, 6, h - 24);
+
+  // Backlit sign
+  ctx.fillStyle = '#172829';
+  drawRoundedRect(ctx, 12, 10, w - 26, 24, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Chrome brew alcove
+  ctx.fillStyle = '#202928';
+  drawRoundedRect(ctx, 16, 42, w - 34, 42, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Spout + paper cup
+  ctx.fillStyle = '#9aa59d';
+  ctx.fillRect(w / 2 - 7, 42, 10, 7);
+  ctx.strokeRect(w / 2 - 7, 42, 10, 7);
+  ctx.fillStyle = '#efe4ca';
+  drawRoundedRect(ctx, w / 2 - 11, 61, 18, 20, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Drip tray
+  ctx.fillStyle = '#3c4542';
+  ctx.fillRect(14, 88, w - 30, 8);
+  ctx.strokeRect(14, 88, w - 30, 8);
+}
+
+function drawRestrictedCabinet(ctx, w, h) {
+  ctx.fillStyle = 'rgba(10, 14, 14, 0.48)';
+  ctx.fillRect(6, 8, w - 6, h - 6);
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+
+  // Main olive-steel cabinet body
+  ctx.fillStyle = '#536456';
+  drawRoundedRect(ctx, 2, 14, w - 8, h - 18, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Two recessed drawer fronts
+  [22, 64].forEach((dy, idx) => {
+    ctx.fillStyle = '#627666';
+    drawRoundedRect(ctx, 10, dy, w - 24, 34, 2);
+    ctx.fill();
+    ctx.stroke();
+    // Brass label frame + handle
+    ctx.fillStyle = '#d4aa63';
+    ctx.fillRect(w / 2 - 16, dy + 8, 26, 7);
+    ctx.strokeRect(w / 2 - 16, dy + 8, 26, 7);
+    ctx.fillStyle = '#2d3431';
+    ctx.fillRect(w / 2 - 11, dy + 21, 16, 4);
+    if (idx === 1) {
+      // Brass padlock clasp
+      ctx.fillStyle = '#e0b35e';
+      ctx.fillRect(w - 28, dy + 10, 7, 11);
+      ctx.strokeRect(w - 28, dy + 10, 7, 11);
+    }
+  });
+
+  // Manila folders + mug resting on top
+  ctx.fillStyle = '#d9b578';
+  ctx.fillRect(14, 6, 36, 9);
+  ctx.strokeRect(14, 6, 36, 9);
+  ctx.fillStyle = '#cf7447';
+  ctx.fillRect(w - 38, 4, 10, 10);
+  ctx.strokeRect(w - 38, 4, 10, 10);
+}
+
+function drawEntranceDoor(ctx, w, h) {
+  ctx.fillStyle = 'rgba(10, 14, 14, 0.45)';
+  ctx.fillRect(6, 5, w - 6, h - 5);
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+
+  ctx.fillStyle = '#2f1e14';
+  drawRoundedRect(ctx, 2, 2, w - 6, h - 4, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#5c3c27';
+  ctx.fillRect(8, 8, w - 18, h - 12);
+  ctx.strokeRect(8, 8, w - 18, h - 12);
+
+  // Frosted glass transom
+  ctx.fillStyle = '#4f716d';
+  ctx.fillRect(14, 16, w - 30, 32);
+  ctx.strokeRect(14, 16, w - 30, 32);
+
+  // Recessed wood panel & brass knob
+  ctx.strokeStyle = '#382214';
+  ctx.strokeRect(14, 60, w - 30, 62);
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = '#dfae56';
+  ctx.beginPath();
+  ctx.arc(w - 20, 92, 3.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+}
+
 /**
  * Registers all procedural illustrated textures once on the Phaser texture manager.
  */
 export function ensureIllustratedTextures(scene) {
   makeTexture(scene, TEXTURE_KEYS.WOOD_FLOOR, 960, 204, drawWoodFloor);
   makeTexture(scene, TEXTURE_KEYS.RUG, 360, 118, drawRug);
+  makeTexture(scene, TEXTURE_KEYS.SMALL_RUG, 108, 48, drawSmallRug);
   makeTexture(scene, TEXTURE_KEYS.ARMCHAIR_MUSTARD, 96, 86, (ctx, w, h) =>
     drawArmchair(ctx, w, h, '#d8a63c', '#9c7120', '#edd072')
   );
@@ -815,12 +1276,22 @@ export function ensureIllustratedTextures(scene) {
   makeTexture(scene, TEXTURE_KEYS.ARMCHAIR_PURPLE, 96, 86, (ctx, w, h) =>
     drawArmchair(ctx, w, h, '#7b5f80', '#513c56', '#9e81a3')
   );
+  makeTexture(scene, TEXTURE_KEYS.SOFA_MUSTARD, 138, 86, (ctx, w, h) =>
+    drawSofa(ctx, w, h, '#d19843', '#976926', '#e6b868')
+  );
   makeTexture(scene, TEXTURE_KEYS.OPEN_CHAIR, 64, 68, drawOpenChair);
+  makeTexture(scene, TEXTURE_KEYS.COFFEE_TABLE, 108, 56, drawCoffeeTable);
   makeTexture(scene, TEXTURE_KEYS.WATER_COOLER, 64, 112, drawWaterCooler);
   makeTexture(scene, TEXTURE_KEYS.TRASH_BIN, 38, 44, drawTrashBin);
   makeTexture(scene, TEXTURE_KEYS.CRT_TV, 86, 98, drawCrtTv);
   makeTexture(scene, TEXTURE_KEYS.PLANT, 54, 78, drawPottedPlant);
+  makeTexture(scene, TEXTURE_KEYS.FERN, 56, 84, drawPottedFern);
   makeTexture(scene, TEXTURE_KEYS.BOOKSHELF, 96, 138, drawBookshelf);
+  makeTexture(scene, TEXTURE_KEYS.ARCHIVE_BOOKSHELF, 96, 154, drawArchiveBookshelf);
+  makeTexture(scene, TEXTURE_KEYS.QUEUE_VENDING, 74, 124, drawQueueVending);
+  makeTexture(scene, TEXTURE_KEYS.COFFEE_MACHINE, 86, 114, drawCoffeeMachine);
+  makeTexture(scene, TEXTURE_KEYS.RESTRICTED_CABINET, 116, 116, drawRestrictedCabinet);
+  makeTexture(scene, TEXTURE_KEYS.ENTRANCE_DOOR, 62, 158, drawEntranceDoor);
   makeTexture(scene, TEXTURE_KEYS.VINTAGE_CLOCK, 72, 72, drawVintageClock);
   makeTexture(scene, TEXTURE_KEYS.RECEPTION_DESK, 240, 122, drawReceptionDesk);
   makeTexture(scene, TEXTURE_KEYS.PUZZLE_DOOR, 92, 174, drawPuzzleDoor);

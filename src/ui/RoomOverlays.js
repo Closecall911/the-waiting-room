@@ -15,8 +15,8 @@ export class RoomOverlays {
     this.keypadMessage = '';
     this.cabinetMessage = '';
 
-    this.dialogueLayer = scene.add.container(0, 0).setDepth(100).setVisible(false);
-    this.modalLayer = scene.add.container(0, 0).setDepth(120).setVisible(false);
+    this.dialogueLayer = scene.add.container(0, 0).setDepth(150).setVisible(false);
+    this.modalLayer = scene.add.container(0, 0).setDepth(160).setVisible(false);
   }
 
   isOpen() {
@@ -81,17 +81,18 @@ export class RoomOverlays {
     const cardX = ROOM_WIDTH - cardW - 26;
     const cardY = ROOM_HEIGHT - cardH - 22;
 
-    const bg = this.scene.add
-      .rectangle(cardX + cardW / 2, cardY + cardH / 2, cardW, cardH, PALETTE.paper)
-      .setInteractive();
     const shadow = this.scene.add.rectangle(
-      cardX + cardW / 2 + 6,
-      cardY + cardH / 2 + 8,
+      cardX + cardW / 2 + 7,
+      cardY + cardH / 2 + 9,
       cardW,
       cardH,
-      0x050d0f,
-      0.5
+      0x04090b,
+      0.56
     );
+    const bg = this.scene.add
+      .rectangle(cardX + cardW / 2, cardY + cardH / 2, cardW, cardH, PALETTE.paper)
+      .setStrokeStyle(1.2, 0x8f7e62, 0.75)
+      .setInteractive();
     const borderLeft = this.scene.add.rectangle(
       cardX + 3,
       cardY + cardH / 2,
@@ -99,6 +100,9 @@ export class RoomOverlays {
       cardH,
       PALETTE.orange
     );
+    const innerRule = this.scene.add
+      .rectangle(cardX + cardW / 2 + 3, cardY + cardH / 2, cardW - 14, cardH - 10)
+      .setStrokeStyle(1, 0xb8aa8e, 0.45);
 
     const topRule = this.scene.add.graphics();
     topRule.fillStyle(0x283638, 1);
@@ -130,12 +134,21 @@ export class RoomOverlays {
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
 
+    closeBtn.on('pointerover', () => closeBtn.setColor('#cf7447'));
+    closeBtn.on('pointerout', () => closeBtn.setColor(PALETTE.inkText));
     closeBtn.on('pointerdown', () => {
       playSound('click');
       this.closeDialogue();
     });
 
-    this.dialogueLayer.add([shadow, bg, borderLeft, topRule, eyebrow, title, textObj, closeBtn]);
+    this.dialogueLayer.add([shadow, bg, borderLeft, innerRule, topRule, eyebrow, title, textObj, closeBtn]);
+    this.dialogueLayer.setAlpha(0);
+    this.scene.tweens.add({
+      targets: this.dialogueLayer,
+      alpha: 1,
+      duration: 140,
+      ease: 'Cubic.easeOut',
+    });
 
     let nextX = cardX + 26;
     let choiceY = cardY + 76 + textHeight;
@@ -217,11 +230,14 @@ export class RoomOverlays {
     const left = px - panelW / 2;
     const top = py - panelH / 2;
 
-    const cardShadow = this.scene.add.rectangle(px + 8, py + 12, panelW, panelH, 0x03090a, 0.6);
+    const cardShadow = this.scene.add.rectangle(px + 9, py + 13, panelW, panelH, 0x03090a, 0.65);
     const cardBg = this.scene.add
       .rectangle(px, py, panelW, panelH, PALETTE.paperDark)
-      .setStrokeStyle(1, 0xffffff, 0.4)
+      .setStrokeStyle(1.4, 0x9c8b6d, 0.8)
       .setInteractive();
+    const innerFrame = this.scene.add
+      .rectangle(px, py, panelW - 14, panelH - 14)
+      .setStrokeStyle(1, 0xb8aa8e, 0.4);
 
     const closeBtn = this.scene.add
       .text(left + panelW - 18, top + 18, '✕', {
@@ -231,12 +247,21 @@ export class RoomOverlays {
       })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
+    closeBtn.on('pointerover', () => closeBtn.setColor('#cf7447'));
+    closeBtn.on('pointerout', () => closeBtn.setColor(PALETTE.inkText));
     closeBtn.on('pointerdown', () => {
       playSound('click');
       this.closePanel();
     });
 
-    this.modalLayer.add([backdrop, cardShadow, cardBg, closeBtn]);
+    this.modalLayer.add([backdrop, cardShadow, cardBg, innerFrame, closeBtn]);
+    this.modalLayer.setAlpha(0);
+    this.scene.tweens.add({
+      targets: this.modalLayer,
+      alpha: 1,
+      duration: 140,
+      ease: 'Cubic.easeOut',
+    });
 
     if (this.activePanel === 'inventory') {
       this.renderInventory(left, top, panelW);

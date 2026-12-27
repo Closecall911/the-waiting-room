@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ensureIllustratedTextures, TEXTURE_KEYS } from '../assets/proceduralTextures.js';
+import { addIllustratedImage, ensureIllustratedTextures, TEXTURE_KEYS } from '../assets/proceduralTextures.js';
 import { playSound } from '../audio/soundEngine.js';
 import { pctX, pctY, ROOM_HEIGHT, ROOM_WIDTH } from '../data/roomData.js';
 import { createNpcSprite, createPlayerSprite } from '../entities/CharacterRenderer.js';
@@ -237,29 +237,56 @@ export default class LobbyScene extends Phaser.Scene {
       wall.strokeRect(x, 278, 72, 48);
     }
 
-    // Wood-plank floor texture
-    this.add.image(ROOM_WIDTH / 2, wallBottom + (ROOM_HEIGHT - wallBottom) / 2, TEXTURE_KEYS.WOOD_FLOOR);
+    // 2x-supersampled wood-plank floor & woven center rug
+    addIllustratedImage(
+      this,
+      ROOM_WIDTH / 2,
+      wallBottom + (ROOM_HEIGHT - wallBottom) / 2,
+      TEXTURE_KEYS.WOOD_FLOOR
+    );
+    addIllustratedImage(this, 448, 434, TEXTURE_KEYS.RUG).setDepth(2);
 
-    // Warm woven lobby rug in center aisle
-    this.add.image(448, 434, TEXTURE_KEYS.RUG).setDepth(2);
+    // Subtle baseboard ambient occlusion strip along wall-floor edge
+    const floorAo = this.add.graphics().setDepth(1);
+    floorAo.fillGradientStyle(0x070c0d, 0x070c0d, 0x070c0d, 0x070c0d, 0.35, 0.35, 0, 0);
+    floorAo.fillRect(0, wallBottom, ROOM_WIDTH, 14);
 
-    // Warm overhead ceiling beam + glowing pendant lamps
+    // Soft perimeter room vignette + warm overhead ceiling fixtures
     const ceiling = this.add.graphics().setDepth(4);
     ceiling.fillStyle(0x132023, 1);
     ceiling.fillRect(0, 0, ROOM_WIDTH, 54);
     ceiling.lineStyle(2, 0x4b5b54, 1);
     ceiling.lineBetween(0, 54, ROOM_WIDTH, 54);
 
-    // Warm overhead light cones
     this.overheadLightGfx = this.add.graphics().setDepth(3);
     [250, 480, 740].forEach((lx) => {
-      this.overheadLightGfx.fillStyle(0xf0c97a, 0.06);
+      this.overheadLightGfx.fillStyle(0xf0c97a, 0.065);
       this.overheadLightGfx.fillTriangle(lx, 54, lx - 140, wallBottom + 60, lx + 140, wallBottom + 60);
-      this.overheadLightGfx.fillStyle(0xf0c97a, 0.05);
+      this.overheadLightGfx.fillStyle(0xf0c97a, 0.055);
       this.overheadLightGfx.fillEllipse(lx, 415, 220, 70);
-      ceiling.fillStyle(0xd9b36c, 0.85);
+      ceiling.fillStyle(0xd9b36c, 0.88);
       ceiling.fillRoundedRect(lx - 42, 49, 84, 6, 3);
+      ceiling.lineStyle(1, 0x1a1c1b, 0.9).strokeRoundedRect(lx - 42, 49, 84, 6, 3);
     });
+
+    // Delicate drifting dust motes inside the warm ceiling beams
+    for (let i = 0; i < 14; i++) {
+      const mx = Phaser.Math.Between(120, 840);
+      const my = Phaser.Math.Between(90, 420);
+      const mote = this.add
+        .circle(mx, my, Phaser.Math.FloatBetween(0.9, 1.8), 0xf2d394, Phaser.Math.FloatBetween(0.1, 0.24))
+        .setDepth(77);
+      this.tweens.add({
+        targets: mote,
+        y: my - Phaser.Math.Between(14, 28),
+        x: mx + Phaser.Math.Between(-8, 8),
+        alpha: { from: mote.alpha, to: 0.04 },
+        duration: Phaser.Math.Between(2800, 4800),
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
 
     // Exposed colored cables along top-left wall (clear below HUD bar)
     const cables = this.add.graphics().setDepth(5);
@@ -393,7 +420,7 @@ export default class LobbyScene extends Phaser.Scene {
     {
       const cx = 480;
       const cy = 160;
-      const clockImg = this.add.image(cx, cy, TEXTURE_KEYS.VINTAGE_CLOCK).setDepth(6);
+      const clockImg = addIllustratedImage(this, cx, cy, TEXTURE_KEYS.VINTAGE_CLOCK).setDepth(6);
       const hourHand = this.add.rectangle(cx, cy, 2.5, 14, 0x2a1d17).setOrigin(0.5, 1).setDepth(7);
       const secHand = this.add.rectangle(cx, cy, 1.5, 21, 0xa65037).setOrigin(0.5, 1).setDepth(7);
       this.add.circle(cx, cy, 2.5, 0x2a1d17).setDepth(8);
@@ -411,24 +438,24 @@ export default class LobbyScene extends Phaser.Scene {
 
     // Framed Quirky Portraits flanking the central clock
     {
-      const p1 = this.add.image(342, 162, TEXTURE_KEYS.PORTRAIT_A).setDepth(5);
-      const p2 = this.add.image(618, 162, TEXTURE_KEYS.PORTRAIT_B).setDepth(5);
+      const p1 = addIllustratedImage(this, 342, 162, TEXTURE_KEYS.PORTRAIT_A).setDepth(5);
+      const p2 = addIllustratedImage(this, 618, 162, TEXTURE_KEYS.PORTRAIT_B).setDepth(5);
       makeClickable(p1, { kind: 'prop', id: 'portrait' });
       makeClickable(p2, { kind: 'prop', id: 'portrait' });
     }
 
     // Bookshelf with books & knick-knacks (left-center back wall)
     {
-      const shelf = this.add.image(216, 250, TEXTURE_KEYS.BOOKSHELF).setDepth(6);
+      const shelf = addIllustratedImage(this, 216, 250, TEXTURE_KEYS.BOOKSHELF).setDepth(6);
       makeClickable(shelf, { kind: 'prop', id: 'bookshelf' });
     }
 
     // Left Corner: Compact Realistic Cactus, Water Cooler (with bubbles), Dustbin
     {
-      const plant = this.add.image(66, 294, TEXTURE_KEYS.PLANT).setDepth(60);
+      const plant = addIllustratedImage(this, 66, 294, TEXTURE_KEYS.PLANT).setDepth(60);
       makeClickable(plant, { kind: 'prop', id: 'plant' });
 
-      const cooler = this.add.image(126, 274, TEXTURE_KEYS.WATER_COOLER).setDepth(60);
+      const cooler = addIllustratedImage(this, 126, 274, TEXTURE_KEYS.WATER_COOLER).setDepth(60);
       makeClickable(cooler, { kind: 'prop', id: 'cooler' });
       const bubble = this.add.circle(124, 244, 2.2, 0xd9f3fc, 0.7).setDepth(61);
       this.tweens.add({
@@ -439,7 +466,7 @@ export default class LobbyScene extends Phaser.Scene {
         repeat: -1,
       });
 
-      this.trashBinImg = this.add.image(168, 308, TEXTURE_KEYS.TRASH_BIN).setDepth(62);
+      this.trashBinImg = addIllustratedImage(this, 168, 308, TEXTURE_KEYS.TRASH_BIN).setDepth(62);
       makeClickable(this.trashBinImg, { kind: 'prop', id: 'trash' });
     }
 
@@ -447,7 +474,7 @@ export default class LobbyScene extends Phaser.Scene {
     {
       const tvX = 104;
       const tvY = 418;
-      const tvImg = this.add.image(tvX, tvY, TEXTURE_KEYS.CRT_TV).setDepth(98);
+      const tvImg = addIllustratedImage(this, tvX, tvY, TEXTURE_KEYS.CRT_TV).setDepth(98);
       makeClickable(tvImg, { kind: 'prop', id: 'tv' });
 
       // Animated pixelated mini scene inside the CRT screen
@@ -529,15 +556,15 @@ export default class LobbyScene extends Phaser.Scene {
     }
 
     // 3 Mismatched Oversized Vintage Armchairs along Back Wall
-    this.add.image(315, 304, TEXTURE_KEYS.ARMCHAIR_MUSTARD).setDepth(68);
-    this.add.image(435, 304, TEXTURE_KEYS.ARMCHAIR_OLIVE).setDepth(68);
-    this.add.image(555, 304, TEXTURE_KEYS.ARMCHAIR_PURPLE).setDepth(68);
+    addIllustratedImage(this, 315, 304, TEXTURE_KEYS.ARMCHAIR_MUSTARD).setDepth(68);
+    addIllustratedImage(this, 435, 304, TEXTURE_KEYS.ARMCHAIR_OLIVE).setDepth(68);
+    addIllustratedImage(this, 555, 304, TEXTURE_KEYS.ARMCHAIR_PURPLE).setDepth(68);
 
     // Spare Open Chair where the player can sit down
     {
       const cx = pctX(OPEN_CHAIR.x);
       const cy = pctY(OPEN_CHAIR.y);
-      const chairImg = this.add.image(cx, cy, TEXTURE_KEYS.OPEN_CHAIR).setDepth(68);
+      const chairImg = addIllustratedImage(this, cx, cy, TEXTURE_KEYS.OPEN_CHAIR).setDepth(68);
       const openLabel = this.add
         .text(cx, cy + 40, 'OPEN SEAT', {
           fontFamily: '"DM Mono", monospace',
@@ -628,7 +655,7 @@ export default class LobbyScene extends Phaser.Scene {
         repeat: -1,
       });
 
-      const deskImg = this.add.image(rx, ry, TEXTURE_KEYS.RECEPTION_DESK).setDepth(94);
+      const deskImg = addIllustratedImage(this, rx, ry, TEXTURE_KEYS.RECEPTION_DESK).setDepth(94);
       this.add
         .text(rx, ry + 18, 'RECEPTION', {
           fontFamily: '"Newsreader", Georgia, serif',
@@ -647,7 +674,7 @@ export default class LobbyScene extends Phaser.Scene {
       const dx = 898;
       const dy = 252;
       const doorGlow = this.add.rectangle(dx, dy, 104, 184, PALETTE.amber, 0.08).setDepth(5);
-      const doorImg = this.add.image(dx, dy, TEXTURE_KEYS.PUZZLE_DOOR).setDepth(6);
+      const doorImg = addIllustratedImage(this, dx, dy, TEXTURE_KEYS.PUZZLE_DOOR).setDepth(6);
 
       // Glowing EXIT sign above door
       const exitBox = this.add
